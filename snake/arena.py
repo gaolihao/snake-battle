@@ -6,9 +6,15 @@ import asyncio
 import json
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Literal
 
 from snake.bots import NAMES, Style, choose_turn
+from snake.learned import choose_turns, load_brain
+from snake.metrics import DROPPED, LATENESS, STEP
+from snake.rating import START, TRAINED_RATING
+from snake.store import Player
 from snake.world import Snake, World
 
 logger = logging.getLogger(__name__)
@@ -18,7 +24,10 @@ FRUIT = 110
 STEP_TIME = 0.125
 SNAKES = 12  # computer snakes fill the arena up to this many
 SKINS = 8
+TRAINED = 0.5  # how many of the computer snakes are trained, the rest follow simple rules
 MAX_WAITING = 40  # unsent messages before a slow connection is dropped
+
+BRAIN = load_brain()
 
 
 @dataclass(eq=False)
@@ -29,14 +38,32 @@ class Client:
         default_factory=lambda: asyncio.Queue(maxsize=MAX_WAITING)
     )
     snake: Snake | None = None
+    player: Player | None = None  # None when scores can't be saved
+    started: float = 0
+    caught: int = 0
 
     def send(self, message: str) -> None:
         try:
             self.waiting.put_nowait(message)
         except asyncio.QueueFull:
+            DROPPED.inc()
             while not self.waiting.empty():
                 self.waiting.get_nowait()
             self.waiting.put_nowait(None)  # tells the connection to close
+
+
+@dataclass(frozen=True)
+class Ending:
+    """How a life ended, for the scores. Either side can be a computer snake."""
+
+    snake: Snake
+    client: Client | None
+    ending: Literal["snake", "self", "edge", "left"]
+    rating: int = START  # of the computer snake, if there was one
+    seconds: int = 0
+    caught: int = 0
+    other: Snake | None = None
+    other_client: Client | None = None
 
 
 def pack(message: dict) -> str:
@@ -48,10 +75,13 @@ def pack_snake(snake: Snake) -> list:
 
 
 class Arena:
-    def __init__(self, seed: int | None = None) -> None:
+    def __init__(
+        self, seed: int | None = None, on_end: Callable[[Ending], None] = lambda ending: None
+    ) -> None:
+        self._on_end = on_end
         self.world = World(SIZE, SIZE, FRUIT, seed)
         self.clients: set[Client] = set()
-        self._styles: dict[int, Style] = {}
+        self._styles: dict[int, Style | None] = {}  # None for a trained snake
         self._born: list[Snake] = []
         self._fruit: list[int] = []
         self._gone: list[int] = []
@@ -85,6 +115,7 @@ class Arena:
     def leave(self, client: Client) -> None:
         self.clients.discard(client)
         if client.snake and client.snake.id in self.world.snakes:
+            self._end(client, client.snake, "left")
             self._gone.append(client.snake.id)
             self._fruit += self.world.remove_snake(client.snake.id)
         client.snake = None
@@ -97,7 +128,7 @@ class Arena:
         snake = self.world.add_snake(name, skin)
         if snake is None:
             return False
-        client.snake = snake
+        client.snake, client.started, client.caught = snake, time.monotonic(), 0
         self._born.append(snake)
         client.send(pack({"type": "you", "id": snake.id}))
         return True
@@ -118,7 +149,9 @@ class Arena:
             snake = self.world.add_snake(name, rng.randrange(SKINS))
             if snake is None:
                 return
-            self._styles[snake.id] = Style(rng.uniform(0, 0.35), rng.uniform(0.002, 0.03))
+            trained = rng.random() < TRAINED
+            style = Style(rng.uniform(0, 0.35), rng.uniform(0.002, 0.03))
+            self._styles[snake.id] = None if trained else style
             self._born.append(snake)
 
     async def _run(self) -> None:
@@ -130,7 +163,9 @@ class Arena:
                 if delay < -1:  # the computer was asleep or overloaded, so don't rush to catch up
                     next_step = time.monotonic()
                 await asyncio.sleep(max(0, delay))
-                self.step()
+                LATENESS.observe(max(0, time.monotonic() - next_step))
+                with STEP.time():
+                    self.step()
         except Exception:
             logger.exception("an arena stopped")
             for client in self.clients:
@@ -138,14 +173,15 @@ class Arena:
 
     def step(self) -> None:
         for snake_id, style in self._styles.items():
-            snake = self.world.snakes[snake_id]
-            snake.turn(choose_turn(self.world, snake, style))
+            if style:
+                snake = self.world.snakes[snake_id]
+                snake.turn(choose_turn(self.world, snake, style))
+        trained = [self.world.snakes[i] for i, style in self._styles.items() if style is None]
+        choose_turns(self.world, trained, BRAIN)
+        before = dict(self.world.snakes)
         tick = self.world.step()
-        for snake_id, _ in tick.died:
-            self._styles.pop(snake_id, None)
-        for client in self.clients:
-            if client.snake and client.snake.id not in self.world.snakes:
-                client.snake = None
+        if tick.died:
+            self._settle(before, tick.died)
         # New snakes that nobody has heard of yet are sent whole, after their first move.
         if len(self.world.snakes) < SNAKES and self.world.rng.random() < 0.1:
             self._fill()
@@ -153,6 +189,33 @@ class Arena:
         new = {snake.id for snake in self._born}
         moved = [m for m in tick.moved if m[0] not in new]
         self._broadcast_step(moved, tick.died, stepped=True)
+
+    def _settle(self, before: dict[int, Snake], died: list[tuple[int, int | None]]) -> None:
+        playing = {client.snake.id: client for client in self.clients if client.snake}
+        for _, by in died:  # count first, in case two snakes crash into each other
+            if by in playing:
+                playing[by].caught += 1
+        styles = {snake_id: self._styles.get(snake_id, 0) for pair in died for snake_id in pair}
+        for snake_id, by in died:
+            self._styles.pop(snake_id, None)
+            # At most one side is a computer snake when a score is saved.
+            rating = TRAINED_RATING if None in (styles[snake_id], styles[by]) else START
+            snake, client = before[snake_id], playing.get(snake_id)
+            if by is not None:
+                self._end(client, snake, "snake", before[by], playing.get(by), rating)
+            else:
+                ahead = snake.cells[0] + self.world.steps[snake.direction]
+                self._end(client, snake, "edge" if self.world.is_wall(ahead) else "self")
+            if client:
+                client.snake = None
+
+    def _end(self, client, snake, ending, other=None, other_client=None, rating=START) -> None:
+        if client or other_client:
+            seconds = round(time.monotonic() - client.started) if client else 0
+            caught = client.caught if client else 0
+            self._on_end(
+                Ending(snake, client, ending, rating, seconds, caught, other, other_client)
+            )
 
     def _broadcast_step(self, moved: list, died: list, *, stepped: bool = False) -> None:
         born = [pack_snake(s) for s in self._born if s.id in self.world.snakes]

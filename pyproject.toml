@@ -3,10 +3,17 @@ name = "snake-battle"
 version = "0.1.0"
 description = "Snake, with everyone in the same arena"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.32,<1"]
+dependencies = [
+  "asyncpg>=0.30,<1",
+  "fastapi>=0.115,<1",
+  "numpy>=2,<3",
+  "prometheus-client>=0.21,<1",
+  "uvicorn[standard]>=0.32,<1",
+]
 
 [project.optional-dependencies]
 dev = ["httpx>=0.27", "pytest>=8", "ruff>=0.8"]
+train = ["torch>=2.5"]
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -14,6 +21,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["snake*"]
+
+[tool.setuptools.package-data]
+snake = ["*.npz", "*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -24,3 +34,6 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E402"]  # they add the project folder to the path first

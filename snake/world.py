@@ -159,7 +159,7 @@ class World:
             if other is not snake and len(other.cells) >= length:
                 return True, other
         if owner is None:
-            return bool(self._is_wall(head)), None
+            return bool(self.is_wall(head)), None
         # Head to head between two squares works the same way.
         facing = old_heads.get(head)
         if facing and facing is not snake:
@@ -168,7 +168,7 @@ class World:
                 return False, None
         return True, owner if owner is not snake else None
 
-    def _is_wall(self, cell: int) -> bool:
+    def is_wall(self, cell: int) -> bool:
         row, col = divmod(cell, self.width)
         return row in (0, self.height - 1) or col in (0, self.width - 1)
 

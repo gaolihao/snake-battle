@@ -32,7 +32,7 @@ class Follower:
                     cells = self.snakes[snake_id]
                     cells.insert(0, cells[0] + self.steps[direction])
                     if ate:
-                        self.fruit.remove(cells[0])
+                        self.fruit.discard(cells[0])
                     else:
                         cells.pop()
                 for snake_id in [d[0] for d in m.get("died", [])] + m.get("gone", []):
@@ -43,7 +43,7 @@ class Follower:
                 self.fruit.update(m.get("fruit", []))
 
 
-@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize("seed", range(5))
 def test_browsers_never_drift_from_the_server(seed, monkeypatch):
     monkeypatch.setattr(arena_module.asyncio, "create_task", lambda run: run.close())
     arena = Arena(seed)
@@ -92,8 +92,8 @@ def test_playing_over_a_real_connection():
         assert born[0][1:3] == ["Ada", 2]
         way = born[0][3]
         socket.send_json({"type": "turn", "direction": 3 if way < 2 else 0})
-        for _ in range(6):
-            moved = {m[0]: m[1] for m in socket.receive_json()["moved"]}
+        for _ in range(8):
+            moved = {m[0]: m[1] for m in socket.receive_json().get("moved", [])}
             if moved.get(me) == (3 if way < 2 else 0):
                 break
         else:
@@ -107,3 +107,104 @@ def test_other_websites_cant_connect():
         http.websocket_connect("/ws", headers={"origin": "https://evil.example"}),
     ):
         pass
+
+
+def play_until(browser, kind, **play):
+    if play:
+        browser.send_json({"type": "play", "skin": 0, **play})
+    for _ in range(600):
+        message = browser.receive_json()
+        if message["type"] == kind:
+            return message
+    raise AssertionError(f"no {kind} message")
+
+
+def test_scores_are_saved_and_shown():
+    with TestClient(app) as web:
+        with web.websocket_connect("/ws") as browser:
+            token = play_until(browser, "account", name="Ada")["token"]
+            rating = play_until(browser, "rating")  # goes straight on until it hits something
+            assert rating["after"] < rating["before"] == 1000
+        mine = web.get("/api/me", headers={"Authorization": f"Bearer {token}"}).json()
+        assert mine["name"] == "Ada"
+        assert mine["rating"] == rating["after"]
+        assert len(mine["runs"]) == 1
+        assert mine["runs"][0]["ending"] in ("snake", "edge")
+        leaders = web.get("/api/leaders").json()
+        assert leaders["best"][0]["name"] == "Ada"
+        assert "token" not in str(leaders)
+        assert web.get("/api/me").status_code == 401
+
+        with web.websocket_connect("/ws") as browser:  # the same browser, later
+            browser.send_json({"type": "play", "name": "Ada L", "skin": 0, "token": token})
+            play_until(browser, "you")
+        mine = web.get("/api/me", headers={"Authorization": f"Bearer {token}"}).json()
+        assert mine["name"] == "Ada L"
+
+
+def test_playing_works_while_the_database_is_down(monkeypatch):
+    with TestClient(app) as web, web.websocket_connect("/ws") as browser:
+
+        async def broken(*_):
+            raise OSError("no database")
+
+        store = app.state.scores.store
+        for name in ("create_player", "find_player", "save_crash", "save_exit"):
+            monkeypatch.setattr(store, name, broken)
+        play_until(browser, "you", name="Ada")
+
+
+def test_metrics_can_need_a_password(monkeypatch):
+    with TestClient(app) as web:
+        assert "snake_connections 0.0" in web.get("/metrics").text
+        monkeypatch.setenv("METRICS_TOKEN", "test-only")
+        assert web.get("/metrics").status_code == 401
+        allowed = web.get("/metrics", headers={"Authorization": "Bearer test-only"})
+        assert allowed.status_code == 200
+
+
+def test_the_arena_reports_every_kind_of_ending(monkeypatch):
+    monkeypatch.setattr(arena_module.asyncio, "create_task", lambda run: run.close())
+    endings = []
+    arena = Arena(5, endings.append)
+    clients = [Client() for _ in range(10)]
+    for client in clients:
+        arena.join(client)
+    rng = arena.world.rng
+    for _ in range(2500):
+        for client in clients:
+            while not client.waiting.empty():
+                client.waiting.get_nowait()
+            if not client.snake:
+                arena.play(client, "Ada", 0)
+            elif rng.random() < 0.3:
+                client.snake.turn(rng.randrange(4))
+        arena.step()
+    arena.leave(clients[0])
+    kinds = {ending.ending for ending in endings}
+    assert kinds == {"snake", "self", "edge", "left"}
+    assert all(e.client or e.other_client for e in endings)
+    assert all((e.other is not None) == (e.ending == "snake") for e in endings)
+    caught = sum(e.other_client is not None for e in endings)
+    alive = sum(client.caught for client in clients[1:] if client.snake)
+    assert caught == sum(e.caught for e in endings) + alive
+
+
+def test_a_run_is_saved_once_the_database_is_back(monkeypatch):
+    monkeypatch.setattr("snake.app.RETRY_AFTER", (0.01, 0.01, 0.01))
+    with TestClient(app) as web, web.websocket_connect("/ws") as browser:
+        token = play_until(browser, "account", name="Ada")["token"]
+        store = app.state.scores.store
+        save, tries = store.save_crash, []
+
+        async def broken_twice(*crash):
+            tries.append(crash)
+            if len(tries) < 3:
+                raise OSError("no database")
+            return await save(*crash)
+
+        monkeypatch.setattr(store, "save_crash", broken_twice)
+        play_until(browser, "rating")
+        me = web.get("/api/me", headers={"Authorization": f"Bearer {token}"}).json()
+        assert len(tries) >= 3
+        assert len(me["runs"]) == 1

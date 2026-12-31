@@ -40,7 +40,7 @@ def same(world, drawing):
     assert draw(world) == [line.split() for line in drawing.strip().splitlines()]
     used = {cell for snake in world.snakes.values() for cell in snake.cells}
     for cell, taken in enumerate(world.taken):
-        assert bool(taken) == (cell in used or world._is_wall(cell))
+        assert bool(taken) == (cell in used or world.is_wall(cell))
 
 
 def test_moving_and_eating():

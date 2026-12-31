@@ -1,5 +1,6 @@
 // Keeps a copy of the arena from the server's messages, and turns keys and swipes into turns.
 
+import './scores.js';
 import { SKINS, drawSnake, makeCloth, makeFruit } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
@@ -53,6 +54,11 @@ function receive(message) {
     $('problem').textContent = '';
   } else if (message.type === 'you') {
     me = message.id;
+  } else if (message.type === 'account') {
+    localStorage.setItem('snake-token', message.token);
+  } else if (message.type === 'rating') {
+    const { before, after } = message;
+    $('points').textContent = `Rating ${after} (${after < before ? '−' : '+'}${Math.abs(after - before)})`;
   } else if (message.type === 'full') {
     crashed('The arena is full', 'Try again in a few seconds.');
   } else if (message.type === 'stopped') {
@@ -105,6 +111,7 @@ function apply(message) {
 function started() {
   playing = true;
   longest = 0;
+  $('points').textContent = '';
   document.body.className = 'playing';
   $('play').blur();
 }
@@ -165,7 +172,8 @@ $('form').addEventListener('submit', (event) => {
   if (!saved.name) return;
   saved.skin = Number(new FormData($('form')).get('skin'));
   save();
-  send({ type: 'play', name: saved.name, skin: saved.skin });
+  const token = localStorage.getItem('snake-token');
+  send({ type: 'play', name: saved.name, skin: saved.skin, token });
 });
 
 const save = () => localStorage.setItem('snake', JSON.stringify(saved));

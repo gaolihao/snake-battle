@@ -1,0 +1,59 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@localhost/postgres
+      - run: for file in web/*.js; do node --check "$file"; done
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Start the game and its database
+        run: docker compose up --build --detach --wait --wait-timeout 90
+      - name: Play on it with 30 people at once
+        run: |
+          pip install websockets
+          python scripts/loadtest.py --people 30 --seconds 15
+      - name: Restart it and check that players are still there
+        run: |
+          docker compose restart game
+          docker compose up --wait --wait-timeout 60
+          test "$(docker compose exec -T db psql -U game -tAc 'select count(*) from players')" -ge 30
+      - name: Check the settings for a real server
+        run: DOMAIN=example.com DB_PASSWORD=x docker compose -f compose.yaml -f deploy/compose.online.yaml config --quiet
+      - if: failure()
+        run: docker compose logs

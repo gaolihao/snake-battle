@@ -1,0 +1,28 @@
+# The game with its database:   docker compose up --build
+# Then open http://localhost:8200
+services:
+  game:
+    build: .
+    ports: ["127.0.0.1:8200:8200"]
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      DATABASE_URL: postgresql://game:${DB_PASSWORD:-only-for-development}@db/game
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: game
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-only-for-development}
+      POSTGRES_DB: game
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "game"]
+      interval: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  data:

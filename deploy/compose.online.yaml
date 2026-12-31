@@ -1,0 +1,25 @@
+# Added on top of compose.yaml on a real server. Caddy gets the HTTPS certificate by itself.
+services:
+  game:
+    environment:
+      DATABASE_URL: postgresql://game:${DB_PASSWORD:?set it in .env}@db/game
+      FORWARDED_ALLOW_IPS: "*" # only Caddy can reach the game, so its headers can be trusted
+    ports: !reset []
+
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set it in .env}
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set it in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on: [game]
+    restart: unless-stopped
+
+volumes:
+  certificates:
