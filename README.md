@@ -17,6 +17,12 @@ Snake, with everyone in the same live arena. Eat fruit, get longer, and make the
 
 [GUIDE.md](GUIDE.md) explains how it works and why. [DEPLOY.md](DEPLOY.md) shows how to put it online.
 
+## How it fits together
+
+![Browsers send turns to one Python server, which sends back what changed 8 times a second and saves runs in PostgreSQL. The public page runs the same arena code inside the browser.](docs/architecture.svg)
+
+Red arrows are turns, and blue arrows are what changed. [GUIDE.md](GUIDE.md) explains the choices behind it.
+
 ## Run it
 
 With Docker, including the database:

@@ -2,6 +2,8 @@
 
 Read this next to the code. It explains the main choices, so you can explain them too.
 
+![Browsers send turns to one Python server, which sends back what changed 8 times a second and saves runs in PostgreSQL. The public page runs the same arena code inside the browser.](docs/architecture.svg)
+
 ## One message, from key to screen
 
 1. You press an arrow key. `web/game.js` sends `{"type":"turn","direction":0}` over a WebSocket, which stays open in both directions.

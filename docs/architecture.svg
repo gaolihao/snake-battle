@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 500" font-family="Figtree, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#1d3557" role="img" aria-labelledby="t d">
+  <title id="t">How Snake Battle fits together</title>
+  <desc id="d">Browsers send turns to one Python server and get back what changed, 8 times a second. Inside the server, connections pass turns to the arenas, and finished runs go to the scores, which are saved in PostgreSQL. The public page runs the same arena code inside the browser.</desc>
+  <defs>
+    <marker id="red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e8432e"/></marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="#2f6fd0"/></marker>
+    <marker id="ink" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3557"/></marker>
+    <style>
+      .box { fill: #fff; stroke: #1d3557; stroke-width: 3 }
+      .area { fill: #d6e8f6; stroke: none }
+      .name { font-weight: 700; font-size: 20px }
+      .red { fill: none; stroke: #e8432e; stroke-width: 5; marker-end: url(#red) }
+      .blue { fill: none; stroke: #2f6fd0; stroke-width: 5; marker-end: url(#blue) }
+      .ink { fill: none; stroke: #1d3557; stroke-width: 4; marker-end: url(#ink) }
+      .rare { stroke-dasharray: 9 7 }
+      .mid { text-anchor: middle }
+    </style>
+  </defs>
+  <rect width="1100" height="500" rx="22" fill="#f1f8fd"/>
+
+  <!-- the server -->
+  <rect class="area" x="470" y="24" width="380" height="452" rx="18"/>
+  <text class="name" x="495" y="58">Game server</text>
+  <text x="825" y="58" text-anchor="end">one Python process</text>
+
+  <rect class="box" x="495" y="78" width="330" height="82" rx="13"/>
+  <text class="name" x="515" y="109">Connections</text>
+  <text x="515" y="139">Check messages, queue the replies</text>
+
+  <rect class="box" x="509" y="208" width="330" height="116" rx="13"/>
+  <rect class="box" x="502" y="215" width="330" height="116" rx="13"/>
+  <rect class="box" x="495" y="222" width="330" height="116" rx="13"/>
+  <text class="name" x="515" y="253">Arenas</text>
+  <text x="515" y="282">Move every snake 8 times a second,</text>
+  <text x="515" y="304">apply the rules, and play the</text>
+  <text x="515" y="326">computer snakes</text>
+
+  <rect class="box" x="495" y="384" width="330" height="76" rx="13"/>
+  <text class="name" x="515" y="414">Scores</text>
+  <text x="515" y="443">Save runs without slowing the game</text>
+
+  <path class="red" d="M560 162v40"/>
+  <path class="blue" d="M760 208v-40"/>
+  <text x="576" y="191">turns</text>
+  <text x="744" y="191" text-anchor="end">what changed</text>
+  <path class="ink" d="M660 340v36"/>
+  <text x="676" y="368">a run ends</text>
+
+  <!-- people playing live -->
+  <rect class="box" x="30" y="72" width="164" height="94" rx="13"/>
+  <text class="name mid" x="112" y="106">Browsers</text>
+  <text class="mid" x="112" y="133">draw the arena,</text>
+  <text class="mid" x="112" y="154">send turns</text>
+  <rect class="box rare" x="298" y="72" width="104" height="94" rx="13"/>
+  <text class="name mid" x="350" y="106">Caddy</text>
+  <text class="mid" x="350" y="133">HTTPS,</text>
+  <text class="mid" x="350" y="154">if online</text>
+  <path class="red" d="M196 100h92"/>
+  <path class="blue" d="M296 140h-92"/>
+  <text class="mid" x="244" y="87">turns</text>
+  <text class="mid" x="248" y="168">changes</text>
+  <path class="red" d="M404 100h82"/>
+  <path class="blue" d="M493 140h-81"/>
+
+  <!-- the page without a server -->
+  <rect class="area" x="30" y="236" width="372" height="240" rx="18"/>
+  <text class="name" x="52" y="270">Public page</text>
+  <text x="380" y="270" text-anchor="end">no server needed</text>
+  <rect class="box" x="52" y="296" width="112" height="152" rx="13"/>
+  <text class="name mid" x="108" y="364">Screen</text>
+  <text class="mid" x="108" y="392">the same</text>
+  <rect class="box" x="230" y="296" width="150" height="152" rx="13"/>
+  <text class="name mid" x="305" y="332">Worker</text>
+  <text class="mid" x="305" y="361">one arena, in</text>
+  <text class="mid" x="305" y="383">Python inside</text>
+  <text class="mid" x="305" y="405">the browser</text>
+  <text class="mid" x="305" y="427">(Pyodide)</text>
+  <path class="red" d="M166 350h54"/>
+  <path class="blue" d="M228 394h-54"/>
+  <path class="ink rare" d="M493 314h-103"/>
+  <text class="mid" x="436" y="301" font-size="15">same code</text>
+
+  <!-- training and the database -->
+  <rect class="box rare" x="930" y="222" width="146" height="116" rx="13"/>
+  <text class="name mid" x="1003" y="256">Training</text>
+  <text class="mid" x="1003" y="284">PyTorch, done</text>
+  <text class="mid" x="1003" y="306">beforehand</text>
+  <path class="ink rare" d="M928 280h-79"/>
+  <text class="mid" x="890" y="248" font-size="15">trained</text>
+  <text class="mid" x="890" y="266" font-size="15">network</text>
+
+  <path class="box" d="M930 394v56c0 8 33 15 73 15s73-7 73-15v-56"/>
+  <ellipse class="box" cx="1003" cy="394" rx="73" ry="15"/>
+  <text class="name mid" x="1003" y="434">PostgreSQL</text>
+  <text class="mid" x="1003" y="455" font-size="15">players, runs</text>
+  <path class="ink" d="M827 422h94"/>
+  <text class="mid" x="889" y="408" font-size="15">saves</text>
+</svg>
