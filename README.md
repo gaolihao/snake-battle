@@ -1,10 +1,14 @@
 # Snake Battle
 
+[![Tests](https://github.com/gaolihao/snake-battle/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/gaolihao/snake-battle/actions/workflows/test.yml)
+
 Snake, with everyone in the same live arena. Eat fruit, get longer, and make the other snakes crash into you. Computer snakes fill the empty places, and half of them taught themselves to play.
 
 **[Play it in your browser](https://gaolihao.github.io/snake-battle/)** against computer snakes. Run the server to play live with other people.
 
-[![Snake Battle](docs/game.jpg)](https://gaolihao.github.io/snake-battle/)
+[![Ten seconds of play: a snake eats fruit, squeezes between other players, and one of them crashes into it](docs/play.webp)](https://gaolihao.github.io/snake-battle/)
+
+<sub>Recorded from the real game. A script pressed the keys for Leo, Ada and Priya, and the others are computer snakes.</sub>
 
 - **Live multiplayer** over WebSockets. The server decides everything, 8 steps a second.
 - **Snakes trained with reinforcement learning**, starting from nothing and playing only against each other and simple rule-following snakes.
