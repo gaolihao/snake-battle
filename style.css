@@ -1,0 +1,105 @@
+:root {
+  --ink: #1d3557;
+  --cloth: #eaf4fb;
+  --red: #e8432e;
+  --red-dark: #b32a18;
+  color: var(--ink);
+  background: #1d3557;
+  font: 500 1.05rem/1.45 Figtree, 'Segoe UI', system-ui, sans-serif;
+}
+*, *::before { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+h1, h2, p, ol, fieldset { margin: 0; padding: 0; border: 0; }
+h1, h2, .score b { font-family: 'Titan One', 'Arial Black', sans-serif; font-weight: 400; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+#arena { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+/* Start and crash panel */
+#panel {
+  position: fixed;
+  left: max(5vw, 20px);
+  top: 50%;
+  width: min(400px, calc(100vw - 40px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 30px 32px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 7px 0 rgb(29 53 87 / 90%);
+  transform: translateY(-50%);
+}
+.playing #panel { display: none; }
+h1 { color: var(--red); font-size: clamp(2.6rem, 9vw, 3.5rem); line-height: 0.95; }
+h2 { font-size: 1.9rem; line-height: 1.1; }
+#lead, #crash-text { margin-top: 12px; }
+#points { margin-top: 4px; font-weight: 700; }
+#points:empty { display: none; }
+.crashed #title, .crashed #lead { display: none; }
+form { display: grid; gap: 8px; margin-top: 20px; }
+label, legend { font-weight: 700; }
+legend { padding: 0; margin: 8px 0; }
+#name { height: 50px; padding: 0 14px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; font-weight: 700; }
+#skins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#skins input { position: absolute; opacity: 0; }
+#skins label { display: grid; place-items: center; height: 50px; border: 2.5px solid transparent; border-radius: 12px; background: var(--cloth); cursor: pointer; }
+#skins canvas { width: 62px; height: 30px; }
+#skins label:has(:checked) { border-color: var(--ink); background: #fff; }
+#skins label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+#play { min-height: 58px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--red); box-shadow: 0 5px 0 var(--red-dark); color: #fff; font: 400 1.5rem 'Titan One', sans-serif; cursor: pointer; }
+#play:hover { background: #f0523d; }
+#play:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--red-dark); }
+#play:disabled { opacity: 0.6; }
+#problem { color: var(--red-dark); font-weight: 700; }
+#problem:empty { display: none; }
+#keys { margin-top: 14px; font-size: 0.95rem; }
+
+#more { display: flex; justify-content: space-between; margin-top: 10px; }
+#more button, #more a { padding: 6px 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+
+/* Best snakes */
+#scores { width: min(470px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 28px 32px; border: 0; border-radius: 22px; background: #fff; color: inherit; box-shadow: 0 7px 0 rgb(29 53 87 / 90%); }
+#scores::backdrop { background: rgb(29 53 87 / 55%); }
+#scores form { position: absolute; right: 18px; top: 16px; margin: 0; }
+#close-scores { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--cloth); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+#tabs { display: flex; gap: 6px; margin: 18px 0 12px; padding: 5px; border-radius: 14px; background: var(--cloth); }
+#tabs button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: none; font-weight: 700; cursor: pointer; }
+#tabs [aria-pressed='true'] { background: var(--ink); color: #fff; }
+#list { list-style: none; }
+#tabs[hidden] + #list { margin-top: 14px; }
+#list li { display: flex; align-items: baseline; gap: 12px; padding: 9px 4px; border-bottom: 2px solid var(--cloth); }
+#list li:last-child { border: 0; }
+#list .rank { width: 1.6em; font: 400 1.15rem 'Titan One', sans-serif; color: var(--red); }
+#list .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#list small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; font-weight: 500; }
+#list .value { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#list-note { margin-top: 12px; }
+#list-note:empty { display: none; }
+
+/* While playing */
+#hud { position: fixed; inset: env(safe-area-inset-top) 0 0; pointer-events: none; }
+.home #hud { display: none; }
+.score { position: absolute; left: 22px; top: 14px; color: var(--ink); -webkit-text-stroke: 6px #fff; paint-order: stroke fill; }
+.score b { font-size: 3.6rem; line-height: 1; }
+.score span { margin-left: 8px; font-weight: 800; font-size: 1.15rem; }
+#top { position: absolute; right: 16px; top: 16px; width: 210px; padding: 10px 14px; border-radius: 14px; background: rgb(255 255 255 / 88%); list-style: none; }
+#top li { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-weight: 600; }
+#top i { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+#top span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#top .me { font-weight: 800; }
+#map { position: absolute; right: 16px; bottom: 16px; width: 112px; height: 112px; border-radius: 12px; background: rgb(255 255 255 / 80%); }
+#news { position: absolute; left: 50%; top: 18%; font: 400 1.7rem 'Titan One', sans-serif; white-space: nowrap; transform: translateX(-50%); -webkit-text-stroke: 6px #fff; paint-order: stroke fill; opacity: 0; transition: opacity 0.3s; }
+#news.on { opacity: 1; }
+
+@media (max-width: 640px) {
+  #panel { left: 50%; top: auto; bottom: 16px; padding: 22px; transform: translateX(-50%); }
+  form { margin-top: 12px; }
+  .score { left: 14px; top: 8px; }
+  .score b { font-size: 2.7rem; }
+  #top { width: 148px; right: 10px; top: 10px; padding: 7px 10px; font-size: 0.88rem; }
+  #top li:nth-child(n + 4):not(.me) { display: none; }
+  #map { width: 78px; height: 78px; right: 10px; bottom: 14px; }
+  #news { font-size: 1.25rem; }
+}

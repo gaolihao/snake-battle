@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-mode="solo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Snake, with everyone in the same arena. Eat fruit, grow, and make the others crash." />
+    <meta name="theme-color" content="#1d3557" />
+    <title>Snake Battle</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500..800&family=Titan+One&display=swap" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="game.js"></script>
+  </head>
+  <body class="home">
+    <canvas id="arena" aria-label="The arena"></canvas>
+
+    <section id="hud" aria-label="Score">
+      <div class="score"><b id="length">4</b><span>long</span></div>
+      <ol id="top" aria-label="Longest snakes"></ol>
+      <canvas id="map" width="112" height="112" aria-hidden="true"></canvas>
+      <p id="news" role="status"></p>
+    </section>
+
+    <main id="panel">
+      <div id="crash" hidden>
+        <h2 id="crash-title"></h2>
+        <p id="crash-text"></p>
+        <p id="points"></p>
+      </div>
+      <h1 id="title">Snake Battle</h1>
+      <p id="lead">Eat fruit, get longer, and make the computer snakes crash into you. Half of them taught themselves to play.</p>
+      <form id="form">
+        <label for="name">Your name</label>
+        <input id="name" maxlength="14" required autocomplete="nickname" />
+        <fieldset>
+          <legend>Your snake</legend>
+          <div id="skins"></div>
+        </fieldset>
+        <button id="play">Play</button>
+        <p id="problem" role="alert"></p>
+      </form>
+      <p id="keys"></p>
+      <p id="more"><button id="open-scores" type="button">Best snakes</button><a href="https://github.com/gaolihao/snake-battle">See the code</a></p>
+    </main>
+
+    <dialog id="scores" aria-labelledby="scores-title">
+      <form method="dialog"><button id="close-scores" aria-label="Close">×</button></form>
+      <h2 id="scores-title">Best snakes</h2>
+      <div id="tabs" role="group" aria-label="Which list">
+        <button type="button" data-list="best" aria-pressed="true">Longest</button>
+        <button type="button" data-list="rating" aria-pressed="false">Top rated</button>
+        <button type="button" data-list="mine" aria-pressed="false">Your runs</button>
+      </div>
+      <ol id="list"></ol>
+      <p id="list-note"></p>
+    </dialog>
+  </body>
+</html>
