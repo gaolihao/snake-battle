@@ -81,7 +81,8 @@ def test_a_slow_browser_is_dropped(monkeypatch):
 
 def test_playing_over_a_real_connection():
     with TestClient(app) as http, http.websocket_connect("/ws") as socket:
-        assert socket.receive_json()["type"] == "arena"
+        arena = socket.receive_json()
+        assert arena["type"] == "arena"
         socket.send_json({"type": "nonsense"})
         socket.send_json({"type": "play", "name": "Ada", "skin": 2})
         while (message := socket.receive_json())["type"] != "you":
@@ -90,11 +91,14 @@ def test_playing_over_a_real_connection():
         while not (born := [s for s in socket.receive_json().get("born", []) if s[0] == me]):
             pass
         assert born[0][1:3] == ["Ada", 2]
-        way = born[0][3]
-        socket.send_json({"type": "turn", "direction": 3 if way < 2 else 0})
+        # Turn toward the middle, because the snake may have started beside the edge.
+        way, (row, col) = born[0][3], divmod(born[0][4][0], arena["size"])
+        middle = arena["size"] // 2
+        turn = (3 if col < middle else 2) if way < 2 else (1 if row < middle else 0)
+        socket.send_json({"type": "turn", "direction": turn})
         for _ in range(8):
             moved = {m[0]: m[1] for m in socket.receive_json().get("moved", [])}
-            if moved.get(me) == (3 if way < 2 else 0):
+            if moved.get(me) == turn:
                 break
         else:
             raise AssertionError("the snake never turned")
