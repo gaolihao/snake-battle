@@ -223,3 +223,11 @@ def test_one_address_cant_take_every_place(monkeypatch):
             play_until(fourth, "you", name="Cy")
         assert len(app.state.scores.store._players) == 2
         assert not app.state.scores.limits.connected
+
+
+def test_a_crowd_arriving_at_once_is_spread_over_arenas():
+    with TestClient(app):
+        arenas = app.state.arenas
+        for _ in range(45):
+            arenas.pick().clients.add(Client())
+        assert [len(arena.clients) for arena in arenas.open] == [20, 20, 5]

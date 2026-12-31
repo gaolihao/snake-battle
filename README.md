@@ -2,7 +2,7 @@
 
 Snake, with everyone in the same live arena. Eat fruit, get longer, and make the other snakes crash into you. Computer snakes fill the empty places, and half of them taught themselves to play.
 
-![Snake Battle](docs/game.png)
+![Snake Battle](docs/game.jpg)
 
 - **Live multiplayer** over WebSockets. The server decides everything, 8 steps a second.
 - **Snakes trained with reinforcement learning**, starting from nothing and playing only against each other and simple rule-following snakes.

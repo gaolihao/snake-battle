@@ -7,7 +7,7 @@ a loss against an average player.
 from __future__ import annotations
 
 START = 1000
-TRAINED_RATING = 1100  # from scripts/compare.py; snakes that follow rules have START
+TRAINED_RATING = 1200  # from scripts/compare.py; snakes that follow rules have START
 STEP = 24  # the most a rating can change in one crash
 
 

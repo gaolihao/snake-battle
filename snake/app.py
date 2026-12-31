@@ -35,8 +35,7 @@ from snake.store import Player, Run, Side, Store, open_store
 logger = logging.getLogger(__name__)
 
 WEB = Path(__file__).resolve().parents[1] / "web"
-PEOPLE_PER_ARENA = 16
-CLIENTS_PER_ARENA = 40
+PLACES = 20  # in one arena, for everyone who has the page open
 MAX_CLIENTS = 400
 MESSAGES_PER_SECOND = 40
 # Connections at once, and new players a minute, from one address. A whole school can share one.
@@ -173,11 +172,7 @@ class Arenas:
     def pick(self) -> Arena:
         """The busiest arena that still has space, so people meet each other."""
         self.open = [arena for arena in self.open if arena.clients]
-        free = [
-            arena
-            for arena in self.open
-            if arena.people < PEOPLE_PER_ARENA and len(arena.clients) < CLIENTS_PER_ARENA
-        ]
+        free = [arena for arena in self.open if len(arena.clients) < PLACES]
         if not free:
             free = [Arena(on_end=self._scores.add)]
             self.open += free

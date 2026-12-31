@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="Segoe UI, system-ui, sans-serif" font-size="14" fill="#1d3557"><rect width="720" height="340" fill="#fff"/>
+<text x="16" y="28" font-size="17" font-weight="700">Fruit eaten per life while training</text>
+<path d="M56 292.0H600" stroke="#dbe4ec"/><text x="46" y="297.0" text-anchor="end">0</text>
+<path d="M56 212.7H600" stroke="#dbe4ec"/><text x="46" y="217.7" text-anchor="end">20</text>
+<path d="M56 133.3H600" stroke="#dbe4ec"/><text x="46" y="138.3" text-anchor="end">40</text>
+<path d="M56 54.0H600" stroke="#dbe4ec"/><text x="46" y="59.0" text-anchor="end">60</text>
+<text x="56.0" y="314" text-anchor="middle">0</text>
+<text x="181.5" y="314" text-anchor="middle">3</text>
+<text x="307.1" y="314" text-anchor="middle">6</text>
+<text x="432.6" y="314" text-anchor="middle">9</text>
+<text x="558.2" y="314" text-anchor="middle">12</text>
+<text x="328.0" y="334" text-anchor="middle">Million moves played</text>
+<path d="M76.9 265.8L97.8 172.2L118.8 148.4L135.5 140.1L156.4 133.3L177.4 127.4L198.3 121.4L219.2 121.0L240.1 115.1L261.0 113.9L282.0 112.7L298.7 106.0L319.6 104.0L340.6 101.6L361.5 103.2L382.4 98.0L403.3 97.6L424.2 98.4L441.0 89.3L461.9 90.1L482.8 88.5L503.8 89.7L524.7 87.7L545.6 89.7L566.5 82.6L583.3 81.4" fill="none" stroke="#c8321f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="583.3" cy="81.4" r="4.5" fill="#c8321f"/><text x="595.3" y="86.4" font-weight="700">53 fruit</text></svg>
