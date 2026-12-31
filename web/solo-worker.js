@@ -4,6 +4,7 @@ const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
 const FILES = ['__init__.py', 'arena.py', 'bots.py', 'learned.npz', 'learned.py', 'nometrics.py', 'rating.py', 'solo.py', 'world.py'];
 
 let solo;
+let paused = false;
 const early = [];
 
 async function start({ rating }) {
@@ -20,11 +21,15 @@ async function start({ rating }) {
   python.runPython('import sys; sys.path.insert(0, "/game")');
   solo = python.pyimport('snake.solo').Solo((text) => postMessage(text), rating);
   early.forEach((text) => solo.receive(text));
+  solo.pause(paused);
   await solo.run();
 }
 
 onmessage = ({ data }) => {
-  if (typeof data === 'object') {
+  if (typeof data === 'boolean') {
+    paused = data;
+    solo?.pause(paused);
+  } else if (typeof data === 'object') {
     start(data).catch((error) => {
       console.error(error);
       postMessage(null);

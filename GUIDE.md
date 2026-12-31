@@ -47,9 +47,19 @@ GitHub Pages can only send files, so it can't run the game server. On the [publi
 
 - **One set of rules.** `snake/solo.py` starts a normal arena and passes on the same messages, so the screen hardly knows the difference. A JavaScript copy of the rules could slowly become different.
 - **It runs in a worker**, a separate thread, so a slow step doesn't freeze the drawing.
+- **It waits for you.** Nobody else is in that arena, so it pauses when you switch tabs. On the server it can't, because other people are still playing.
 - **The costs:** the first visit has to download Python and NumPy, you only play against computer snakes, and scores stay in your browser, where you could change them.
 
 `python scripts/build_page.py site` builds it. The result goes on the `gh-pages` branch.
+
+## How it's tested
+
+- **The rules** are tested with small drawn arenas, and with random games that check nothing impossible happens.
+- **The server** is tested with real connections. Random games check that every browser's copy stays the same as the server's.
+- **The scores** run the same tests with and without PostgreSQL, including the database stopping halfway.
+- **The page** is played in a real browser (`tests/test_page.py`) at the size of a computer, a phone, and a phone on its side. It starts, crashes, checks the saved run, and plays again. Playing by hand first showed problems no other test could see, such as a button below the edge of a phone's screen.
+
+GitHub runs all of this after every change.
 
 ## What it can't do yet
 

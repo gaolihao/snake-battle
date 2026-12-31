@@ -17,6 +17,12 @@ export class SoloSocket extends EventTarget {
     this.worker.onmessage = ({ data }) => this.receive(data);
     this.worker.onerror = () => this.fail();
     this.worker.postMessage({ rating: saved().rating });
+    if (document.hidden) this.pause(true);
+  }
+
+  /** Nobody else is in this arena, so it can wait while the page is hidden. */
+  pause(paused) {
+    this.worker.postMessage(paused);
   }
 
   receive(text) {

@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import time
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
@@ -87,6 +88,7 @@ class Arena:
         self._on_end = on_end
         self.world = World(SIZE, SIZE, FRUIT, seed)
         self.clients: set[Client] = set()
+        self.paused = False  # only when someone plays alone
         self._styles: dict[int, Style | None] = {}  # None for a trained snake
         self._born: list[Snake] = []
         self._fruit: list[int] = []
@@ -152,7 +154,9 @@ class Arena:
         names = [name for name in NAMES if name not in used]
         while len(self.world.snakes) < SNAKES and names:
             name = names.pop(rng.randrange(len(names)))
-            snake = self.world.add_snake(name, rng.randrange(SKINS))
+            colours = Counter(s.skin for s in self.world.snakes.values())
+            skin = min(range(SKINS), key=lambda skin: (colours[skin], rng.random()))
+            snake = self.world.add_snake(name, skin)
             if snake is None:
                 return
             trained = rng.random() < TRAINED
@@ -169,6 +173,8 @@ class Arena:
                 if delay < -1:  # the computer was asleep or overloaded, so don't rush to catch up
                     next_step = time.monotonic()
                 await asyncio.sleep(max(0, delay))
+                if self.paused:
+                    continue
                 LATENESS.observe(max(0, time.monotonic() - next_step))
                 with STEP.time():
                     self.step()

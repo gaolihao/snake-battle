@@ -14,6 +14,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = "https://github.com/gaolihao/snake-battle"
+ADDRESS = "https://gaolihao.github.io/snake-battle/"
+PREVIEW = f"""<meta property="og:type" content="website" />
+    <meta property="og:title" content="Snake Battle" />
+    <meta property="og:description" content="Outsmart snakes that taught themselves to play." />
+    <meta property="og:url" content="{ADDRESS}" />
+    <meta property="og:image" content="{ADDRESS}preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+"""
 LEAD = "Eat fruit, get longer, and make the other snakes crash into you."
 SOLO_LEAD = (
     "Eat fruit, get longer, and make the computer snakes crash into you."
@@ -31,6 +41,7 @@ def main() -> None:
     for old, new in (
         ('<html lang="en">', '<html lang="en" data-mode="solo">'),
         (LEAD, SOLO_LEAD),
+        ("    <title>", f"    {PREVIEW}    <title>"),  # shown when someone shares the link
         (MORE, f'{MORE}<a href="{CODE}">See the code</a>'),
     ):
         if page.count(old) != 1:
@@ -42,6 +53,7 @@ def main() -> None:
     (site / "python" / "snake").mkdir(parents=True)
     for name in names:
         shutil.copy(ROOT / "snake" / name, site / "python" / "snake" / name)
+    shutil.copy(ROOT / "docs" / "preview.jpg", site)
     (site / ".nojekyll").touch()  # GitHub would skip files that start with _
     print(f"built {site} with {len(names)} Python files")
 

@@ -3,7 +3,7 @@ from collections import deque
 import pytest
 
 from snake.bots import Style, choose_turn
-from snake.world import DOWN, LEFT, RIGHT, START_LENGTH, UP, Snake, World
+from snake.world import DOWN, FROM_EDGE, LEFT, RIGHT, START_LENGTH, UP, Snake, World
 
 
 def world_from(drawing, directions):
@@ -168,3 +168,10 @@ def test_computer_snakes_live_long_enough_to_be_interesting():
     assert longest > 25
     assert deaths > 5
     print(longest, deaths)
+
+
+def test_new_snakes_start_away_from_the_edge():
+    for seed in range(30):
+        world = World(56, 56, 110, seed)
+        row, col = divmod(world.add_snake("x", 0).cells[0], 56)
+        assert min(row, col, 55 - row, 55 - col) >= FROM_EDGE

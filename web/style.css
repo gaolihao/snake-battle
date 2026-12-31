@@ -90,8 +90,19 @@ legend { padding: 0; margin: 8px 0; }
 #top span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #top .me { font-weight: 800; }
 #map { position: absolute; right: 16px; bottom: 16px; width: 112px; height: 112px; border-radius: 12px; background: rgb(255 255 255 / 80%); }
+#top, #map { transition: opacity 0.2s; }
+.faint { opacity: 0.25; }
 #news { position: absolute; left: 50%; top: 18%; font: 400 1.7rem 'Titan One', sans-serif; white-space: nowrap; transform: translateX(-50%); -webkit-text-stroke: 6px #fff; paint-order: stroke fill; opacity: 0; transition: opacity 0.3s; }
 #news.on { opacity: 1; }
+
+/* A phone on its side: keep the button on screen */
+@media (max-height: 520px) {
+  #panel { padding: 16px 24px; }
+  form { margin-top: 10px; }
+  h1 { font-size: 2.3rem; }
+  #play { min-height: 50px; margin-top: 4px; }
+  fieldset { order: 1; }
+}
 
 @media (max-width: 640px) {
   #panel { left: 50%; top: auto; bottom: 16px; padding: 22px; transform: translateX(-50%); }

@@ -45,6 +45,8 @@ Then open http://localhost:8200. To run the tests:
 .venv\Scripts\python -m pytest
 ```
 
+Some of them play the page in Chrome, and are skipped if you don't have it.
+
 ## Rules
 
 - Every snake moves one square, 8 times a second.

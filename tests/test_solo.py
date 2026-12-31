@@ -1,7 +1,9 @@
+import asyncio
 import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 from snake import arena as arena_module
@@ -47,3 +49,40 @@ def test_the_public_page_needs_only_its_own_files_and_numpy(tmp_path):
         [sys.executable, "-c", check], check=True, capture_output=True, text=True, cwd=tmp_path
     )
     assert re.search(r"site.python.snake.solo.py", done.stdout)
+
+
+def test_the_arena_waits_while_the_page_is_hidden(monkeypatch):
+    monkeypatch.setattr(arena_module, "STEP_TIME", 0.002)
+
+    async def steps_in(seconds, solo):
+        count = 0
+
+        def step():
+            nonlocal count
+            count += 1
+
+        monkeypatch.setattr(solo.arena, "step", step)
+        await asyncio.sleep(seconds)
+        return count
+
+    async def run():
+        solo = Solo(lambda text: None, seed=1)
+        solo.arena.join(solo.client)
+        solo.receive('{"type":"play","name":"Ada","skin":1}')
+        started = solo.client.started
+        solo.pause(True)
+        assert await steps_in(0.1, solo) == 0
+        solo.pause(False)
+        assert solo.client.started >= started + 0.09  # waiting isn't playing
+        assert await steps_in(0.1, solo) > 0
+        solo.arena.leave(solo.client)
+
+    asyncio.run(run())
+
+
+def test_computer_snakes_share_out_the_colours(monkeypatch):
+    for seed in range(20):
+        colours = Counter(
+            snake.skin for snake in Solo(print, seed=seed).arena.world.snakes.values()
+        )
+        assert len(colours) == 8 and max(colours.values()) == 2
