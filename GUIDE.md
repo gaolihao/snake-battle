@@ -39,6 +39,16 @@ A rating is Elo, as in chess. The arena never ends, so every crash counts as a s
 
 Playing needs only NumPy, so the server doesn't have to install PyTorch. All trained snakes in an arena are decided together, which is much faster than one by one.
 
+## The public page has no server
+
+GitHub Pages can only send files, so it can't run the game server. On the [public page](https://gaolihao.github.io/snake-battle/), the same Python code runs inside your browser with Pyodide, which is Python built for browsers.
+
+- **One set of rules.** `snake/solo.py` starts a normal arena and passes on the same messages, so the screen hardly knows the difference. A JavaScript copy of the rules could slowly become different.
+- **It runs in a worker**, a separate thread, so a slow step doesn't freeze the drawing.
+- **The costs:** the first visit has to download Python and NumPy, you only play against computer snakes, and scores stay in your browser, where you could change them.
+
+`python scripts/build_page.py site` builds it. The result goes on the `gh-pages` branch.
+
 ## What it can't do yet
 
 - All arenas are in one process on one server. For more people, run several and send each visitor to one of them. Arenas don't share anything except the database, so that would work.

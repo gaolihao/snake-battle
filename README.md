@@ -2,7 +2,9 @@
 
 Snake, with everyone in the same live arena. Eat fruit, get longer, and make the other snakes crash into you. Computer snakes fill the empty places, and half of them taught themselves to play.
 
-![Snake Battle](docs/game.jpg)
+**[Play it in your browser](https://gaolihao.github.io/snake-battle/)** against computer snakes. Run the server to play live with other people.
+
+[![Snake Battle](docs/game.jpg)](https://gaolihao.github.io/snake-battle/)
 
 - **Live multiplayer** over WebSockets. The server decides everything, 8 steps a second.
 - **Snakes trained with reinforcement learning**, starting from nothing and playing only against each other and simple rule-following snakes.
@@ -49,4 +51,9 @@ Then open http://localhost:8200. To run the tests:
 | `snake/store.py`, `rating.py` | Saved players, runs and ratings |
 | `snake/app.py` | The web server |
 | `web/` | The screen |
+| `snake/solo.py`, `web/solo*.js` | The public page, which runs the arena inside the browser |
 | `scripts/` | Training, comparing the snakes, and load tests |
+
+## Licence
+
+[MIT](LICENSE)

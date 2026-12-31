@@ -56,7 +56,8 @@ legend { padding: 0; margin: 8px 0; }
 #problem:empty { display: none; }
 #keys { margin-top: 14px; font-size: 0.95rem; }
 
-#open-scores { margin-top: 14px; padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+#more { display: flex; justify-content: space-between; margin-top: 10px; }
+#more button, #more a { padding: 6px 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
 
 /* Best snakes */
 #scores { width: min(470px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 28px 32px; border: 0; border-radius: 22px; background: #fff; color: inherit; box-shadow: 0 7px 0 rgb(29 53 87 / 90%); }
@@ -67,6 +68,7 @@ legend { padding: 0; margin: 8px 0; }
 #tabs button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: none; font-weight: 700; cursor: pointer; }
 #tabs [aria-pressed='true'] { background: var(--ink); color: #fff; }
 #list { list-style: none; }
+#tabs[hidden] + #list { margin-top: 14px; }
 #list li { display: flex; align-items: baseline; gap: 12px; padding: 9px 4px; border-bottom: 2px solid var(--cloth); }
 #list li:last-child { border: 0; }
 #list .rank { width: 1.6em; font: 400 1.15rem 'Titan One', sans-serif; color: var(--red); }

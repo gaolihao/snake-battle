@@ -1,0 +1,50 @@
+"""Build the public page, which plays without a server.
+
+python scripts/build_page.py site
+
+It's the normal screen, told to run the arena itself, plus the Python files it needs.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CODE = "https://github.com/gaolihao/snake-battle"
+LEAD = "Eat fruit, get longer, and make the other snakes crash into you."
+SOLO_LEAD = (
+    "Eat fruit, get longer, and make the computer snakes crash into you."
+    " Half of them taught themselves to play."
+)
+MORE = '<button id="open-scores" type="button">Best snakes</button>'
+
+
+def main() -> None:
+    site = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "site")
+    if site.exists():
+        raise SystemExit(f"{site} already exists. Delete it first.")
+    shutil.copytree(ROOT / "web", site)
+    page = (site / "index.html").read_text(encoding="utf-8")
+    for old, new in (
+        ('<html lang="en">', '<html lang="en" data-mode="solo">'),
+        (LEAD, SOLO_LEAD),
+        (MORE, f'{MORE}<a href="{CODE}">See the code</a>'),
+    ):
+        if page.count(old) != 1:
+            raise SystemExit(f"index.html has changed: {old}")
+        page = page.replace(old, new)
+    (site / "index.html").write_text(page, encoding="utf-8", newline="\n")
+    worker = (site / "solo-worker.js").read_text(encoding="utf-8")
+    names = re.findall(r"'([\w.]+)'", re.search(r"FILES = \[(.*?)\]", worker, re.S)[1])
+    (site / "python" / "snake").mkdir(parents=True)
+    for name in names:
+        shutil.copy(ROOT / "snake" / name, site / "python" / "snake" / name)
+    (site / ".nojekyll").touch()  # GitHub would skip files that start with _
+    print(f"built {site} with {len(names)} Python files")
+
+
+if __name__ == "__main__":
+    main()

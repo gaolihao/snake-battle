@@ -8,14 +8,20 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from snake.bots import NAMES, Style, choose_turn
 from snake.learned import choose_turns, load_brain
-from snake.metrics import DROPPED, LATENESS, STEP
 from snake.rating import START, TRAINED_RATING
-from snake.store import Player
 from snake.world import Snake, World
+
+try:
+    from snake.metrics import DROPPED, LATENESS, STEP
+except ImportError:  # inside a browser, where nobody collects them
+    from snake.nometrics import DROPPED, LATENESS, STEP
+
+if TYPE_CHECKING:
+    from snake.store import Player
 
 logger = logging.getLogger(__name__)
 

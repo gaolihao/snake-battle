@@ -30,12 +30,17 @@ let failures = 0;
 
 const LOST = 'Lost the connection';
 
-function connect() {
-  socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+// The public page has no server. There, a worker runs the arena inside this browser.
+const solo = document.documentElement.dataset.mode === 'solo';
+
+async function connect() {
+  if (solo) socket = new (await import('./solo.js')).SoloSocket();
+  else socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   socket.addEventListener('message', ({ data }) => receive(JSON.parse(data)));
   socket.addEventListener('close', ({ code }) => {
     if (playing) crashed(LOST, 'Trying to get back in…');
     $('play').disabled = true;
+    if (solo) return void ($('problem').textContent = "The game couldn't start. Check your connection, then reload the page.");
     failures += 1;
     if (code === 4429) $('problem').textContent = 'The game is full right now. Trying again soon…';
     else $('problem').textContent = failures > 3 ? "Can't reach the game. Still trying…" : '';
@@ -43,7 +48,7 @@ function connect() {
   });
 }
 
-const send = (message) => socket.readyState === WebSocket.OPEN && socket.send(JSON.stringify(message));
+const send = (message) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(message));
 
 function receive(message) {
   if (message.type === 'arena') {
@@ -55,6 +60,7 @@ function receive(message) {
     waiting = [];
     message.snakes.forEach(addSnake);
     $('play').disabled = false;
+    $('play').textContent = $('crash').hidden ? 'Play' : 'Play again';
     if ($('crash-title').textContent === LOST) $('crash-text').textContent = "You're back. Press Play again to join.";
     $('problem').textContent = '';
   } else if (message.type === 'you') {
@@ -376,6 +382,8 @@ SKINS.forEach((_, i) => {
 });
 $('name').value = saved.name ?? '';
 $('keys').textContent = touch ? 'Swipe anywhere to turn.' : 'Turn with the arrow keys or W, A, S and D.';
+$('play').disabled = true; // until the arena arrives
+if (solo) $('play').textContent = 'Loading…';
 resize();
 connect();
 requestAnimationFrame(frame);

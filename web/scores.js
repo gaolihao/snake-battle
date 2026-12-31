@@ -3,7 +3,10 @@
 const $ = (id) => document.getElementById(id);
 const tabs = [...document.querySelectorAll('#tabs button')];
 
+const solo = document.documentElement.dataset.mode === 'solo';
+
 async function load(path) {
+  if (solo) return (await import('./solo.js')).savedScores();
   const token = localStorage.getItem('snake-token') ?? '';
   const answer = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
   if (!answer.ok && answer.status !== 401) throw new Error(answer.statusText);
@@ -54,9 +57,13 @@ async function show(list) {
   $('list-note').textContent = note;
 }
 
+if (solo) {
+  $('tabs').hidden = true;
+  $('open-scores').textContent = $('scores-title').textContent = 'Your runs';
+}
 for (const tab of tabs) tab.addEventListener('click', () => show(tab.dataset.list));
 $('open-scores').addEventListener('click', () => {
   $('scores').showModal();
-  show('best');
+  show(solo ? 'mine' : 'best');
 });
 $('scores').addEventListener('click', (event) => event.target === $('scores') && $('scores').close());
