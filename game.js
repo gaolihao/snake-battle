@@ -25,6 +25,8 @@ let puffs = [];
 let eating = new Set(); // fruit whose snake is still sliding toward it
 let camera = null;
 let failures = 0;
+let caught = 0; // snakes that crashed into me this run
+let startedAt = 0;
 
 // Talking to the server
 
@@ -48,6 +50,17 @@ async function connect() {
   });
 }
 
+// Playing alone, the arena waits while the page is hidden, and a moment longer to look around.
+let resume;
+if (solo) {
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(resume);
+    if (document.hidden) return void socket?.pause(true);
+    if (playing) news('Get ready…');
+    resume = setTimeout(() => socket?.pause(false), playing ? 1200 : 0);
+  });
+}
+
 const send = (message) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(message));
 
 function receive(message) {
@@ -60,6 +73,7 @@ function receive(message) {
     waiting = [];
     message.snakes.forEach(addSnake);
     $('play').disabled = false;
+    $('keys').textContent = howToTurn;
     $('play').textContent = $('crash').hidden ? 'Play' : 'Play again';
     if ($('crash-title').textContent === LOST) $('crash-text').textContent = "You're back. Press Play again to join.";
     $('problem').textContent = '';
@@ -107,7 +121,10 @@ function apply(message) {
     if (!snake) continue;
     puff(snake);
     if (id === me) crashed(...reason(snake, by));
-    else if (by !== null && by === me) news(`${snake.name} crashed into you!`);
+    else if (by !== null && by === me) {
+      caught += 1;
+      news(`${snake.name} crashed into you!`);
+    }
     snakes.delete(id);
   }
   for (const id of message.gone ?? []) snakes.delete(id);
@@ -121,7 +138,8 @@ function apply(message) {
 
 function started() {
   playing = true;
-  longest = 0;
+  longest = caught = 0;
+  startedAt = performance.now();
   $('points').textContent = '';
   document.body.className = 'playing';
   $('play').blur();
@@ -135,7 +153,9 @@ function reason(snake, by) {
   save();
   const other = by !== null && snakes.get(by);
   const title = other ? `You ran into ${other.name}` : hitWall(snake) ? 'You hit the edge' : 'You ran into yourself';
-  return [title, record ? `${longest} long, your new best!` : `You were ${longest} long. Your best is ${best}.`];
+  const length = record ? `${longest} long, your new best!` : `You were ${longest} long. Your best is ${best}.`;
+  const crashes = caught === 1 ? ' One snake crashed into you.' : ` ${caught} snakes crashed into you.`;
+  return [title, caught ? length + crashes : length];
 }
 
 function hitWall({ cells: [head], direction }) {
@@ -239,7 +259,11 @@ function outline({ cells, tail, still }, t) {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!size) return;
+  if (!size) { // nothing has arrived yet, so show an empty cloth
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = cloth;
+    return void g.fillRect(0, 0, canvas.width, canvas.height);
+  }
   // Steps are shown at an even pace, and faster the more of them are waiting.
   const pace = stepTime * (waiting.length > 2 ? 0.5 : waiting.length > 1 ? 0.8 : 1);
   if (now - stepAt >= pace && waiting.length) {
@@ -303,9 +327,10 @@ function frame(now) {
   g.strokeStyle = '#fff';
   g.fillStyle = '#1d3557';
   for (const [id, [[x, y]]] of paths) {
-    if (id === me || !seen([x, y])) continue;
-    g.strokeText(snakes.get(id).name, x, y - cell * 0.85);
-    g.fillText(snakes.get(id).name, x, y - cell * 0.85);
+    if (!seen([x, y]) || (id === me && now - startedAt > 3000)) continue;
+    const name = id === me ? 'You' : snakes.get(id).name;
+    g.strokeText(name, x, y - cell * 0.85);
+    g.fillText(name, x, y - cell * 0.85);
   }
 }
 
@@ -359,6 +384,18 @@ function drawScores() {
       return row;
     }),
   );
+  // Never hide my own head behind the list or the map.
+  if (mine && camera) {
+    const dpr = canvas.width / innerWidth;
+    const [x, y] = place(mine.cells[0]);
+    const [left, top] = [(x - camera.x + canvas.width / 2) / dpr, (y - camera.y + canvas.height / 2) / dpr];
+    const near = (3 * cell) / dpr;
+    for (const box of [$('top'), $('map')]) {
+      const at = box.getBoundingClientRect();
+      const under = left > at.left - near && left < at.right + near && top > at.top - near && top < at.bottom + near;
+      box.classList.toggle('faint', under);
+    }
+  }
   const scale = 112 / size;
   map.clearRect(0, 0, 112, 112);
   for (const [id, snake] of order) {
@@ -381,9 +418,15 @@ SKINS.forEach((_, i) => {
   $('skins').append(label);
 });
 $('name').value = saved.name ?? '';
-$('keys').textContent = touch ? 'Swipe anywhere to turn.' : 'Turn with the arrow keys or W, A, S and D.';
+const howToTurn = touch ? 'Swipe anywhere to turn.' : 'Turn with the arrow keys or W, A, S and D.';
+$('keys').textContent = howToTurn;
 $('play').disabled = true; // until the arena arrives
-if (solo) $('play').textContent = 'Loading…';
+if (solo) {
+  $('play').textContent = 'Loading…';
+  setTimeout(() => {
+    if (!size) $('keys').textContent = 'The first visit takes longer, because it downloads Python to run the game. Next time it starts sooner.';
+  }, 4000);
+}
 resize();
 connect();
 requestAnimationFrame(frame);

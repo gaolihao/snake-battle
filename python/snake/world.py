@@ -12,6 +12,7 @@ from random import Random
 
 START_LENGTH = 4
 MAX_WAITING_TURNS = 2
+FROM_EDGE = 8  # squares between a new snake and the edge, if there's space
 UP, DOWN, LEFT, RIGHT = range(4)
 OPPOSITE = (DOWN, UP, RIGHT, LEFT)
 
@@ -87,8 +88,11 @@ class World:
                 continue
             if any(head + back * i in self.fruit for i in range(START_LENGTH)):
                 continue
-            if attempt < 100 and any(abs(r - row) + abs(c - col) < 9 for r, c in heads):
-                continue
+            if attempt < 100:  # then take what there is
+                edge = min(row, col, self.height - 1 - row, self.width - 1 - col)
+                crowded = any(abs(r - row) + abs(c - col) < 9 for r, c in heads)
+                if crowded or edge < min(FROM_EDGE, self.height // 4, self.width // 4):
+                    continue
             return head, direction
         return None
 
