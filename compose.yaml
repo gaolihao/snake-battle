@@ -5,6 +5,7 @@ services:
     build: .
     ports: ["127.0.0.1:8200:8200"]
     environment:
+      PER_ADDRESS: ${PER_ADDRESS:-60}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       DATABASE_URL: postgresql://game:${DB_PASSWORD:-only-for-development}@db/game
     depends_on:

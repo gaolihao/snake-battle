@@ -1,0 +1,55 @@
+# How Snake Battle works
+
+Read this next to the code. It explains the main choices, so you can explain them too.
+
+## One message, from key to screen
+
+1. You press an arrow key. `web/game.js` sends `{"type":"turn","direction":0}` over a WebSocket, which stays open in both directions.
+2. `snake/app.py` checks the message and puts the turn in your snake's short queue. Two turns can wait, so a quick up-then-left works.
+3. Eight times a second, `snake/arena.py` moves every snake one square, using the rules in `snake/world.py`.
+4. The arena sends everyone the same short message: who moved which way, who crashed, and what fruit appeared.
+5. The browser applies it to its own copy and slides the snakes to their new squares.
+
+**Why does the server decide everything?** If browsers decided, someone could change their copy and never crash, and two people could disagree about who hit whom.
+
+**Why send only changes?** Every snake's full body would be a much bigger message, and it would grow as snakes do. A new visitor gets the whole arena once, then only changes. The risk is that a copy slowly drifts from the truth, so `test_browsers_never_drift_from_the_server` plays random games and compares them.
+
+**Why not show your own turn at once, before the server answers?** Many shooters do that. Here a turn waits for the next step anyway, so most of the delay is the game's own rhythm. Guessing would also sometimes show you surviving a crash that really happened.
+
+## Slow people don't slow others
+
+Each browser has its own queue of messages. The arena only adds to queues and never waits for a connection. If one has 40 messages waiting (5 seconds), it's closed, and the browser joins again with a fresh copy.
+
+## Saving scores
+
+A rating is Elo, as in chess. The arena never ends, so every crash counts as a small match between the snake that crashed and the one it hit.
+
+- **Two crashes at the same moment** could both read a rating of 1000 and overwrite each other. `save_crash` locks both players' rows first, always in the same order, so two saves can't wait for each other forever.
+- **The database is slow or down.** Saving happens beside the game. Runs wait and are tried again for about a minute. New visitors can still play, without a saved score.
+- **Who you are.** There are no passwords. The first time you play, the server makes a long random key that your browser keeps. The database has only a hash of it, so a leaked database doesn't let anyone play as you.
+
+## Snakes that taught themselves
+
+`scripts/train.py` starts with a network that moves at random. Nobody shows it how to play.
+
+- **What it sees** (`describe` in `snake/learned.py`): a 15 × 15 window around its head, turned so that it always faces up. That way it learns "wall ahead" once, not four times. It also gets the free space behind each move and the direction of the nearest fruit.
+- **What it's rewarded for**: +1 for fruit, +4 when another snake crashes into it, −8 for crashing.
+- **How it learns**: PPO, a common reinforcement learning method. Play a little, see which moves went better than expected, make those more likely, and repeat. A small change each time keeps it from forgetting what works.
+- **Who it plays**: copies of itself, and in some arenas also snakes that follow simple rules, so it doesn't only learn to beat itself.
+
+Playing needs only NumPy, so the server doesn't have to install PyTorch. All trained snakes in an arena are decided together, which is much faster than one by one.
+
+## What it can't do yet
+
+- All arenas are in one process on one server. For more people, run several and send each visitor to one of them. Arenas don't share anything except the database, so that would work.
+- A restart ends everyone's run. It's saved, but they have to join again.
+- Someone could lose on purpose to a friend to raise their rating.
+- The trained snakes see only 7 squares away, so they don't plan far ahead.
+
+## Questions to expect
+
+- *Why WebSockets and not normal requests?* The server has to speak first, 8 times a second.
+- *Why TCP and not UDP?* Browsers make WebSockets easy, and each message needs the ones before it. The cost is a short stall when a packet is lost. See the poor connection in [REPORT.md](REPORT.md).
+- *Why does Python keep up?* A step is a few milliseconds of work, 8 times a second.
+- *What would you do first with ten times more people?* Several processes, then measure again.
+- *How do you know the trained snakes are better, not luckier?* Many arenas, both kinds in each one, and a margin of error.

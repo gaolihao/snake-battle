@@ -208,3 +208,18 @@ def test_a_run_is_saved_once_the_database_is_back(monkeypatch):
         me = web.get("/api/me", headers={"Authorization": f"Bearer {token}"}).json()
         assert len(tries) >= 3
         assert len(me["runs"]) == 1
+
+
+def test_one_address_cant_take_every_place(monkeypatch):
+    monkeypatch.setattr("snake.app.PER_ADDRESS", 2)
+    with TestClient(app) as web:
+        with web.websocket_connect("/ws") as first, web.websocket_connect("/ws") as second:
+            play_until(first, "account", name="Ada")
+            play_until(second, "account", name="Bob")
+            with web.websocket_connect("/ws") as third, pytest.raises(WebSocketDisconnect):
+                third.receive_json()
+        # There's space again, but no more new players this minute. Playing still works.
+        with web.websocket_connect("/ws") as fourth:
+            play_until(fourth, "you", name="Cy")
+        assert len(app.state.scores.store._players) == 2
+        assert not app.state.scores.limits.connected

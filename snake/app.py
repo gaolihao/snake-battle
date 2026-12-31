@@ -7,6 +7,7 @@ import hmac
 import logging
 import os
 import time
+from collections import Counter, deque
 from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
 from pathlib import Path
@@ -38,6 +39,8 @@ PEOPLE_PER_ARENA = 16
 CLIENTS_PER_ARENA = 40
 MAX_CLIENTS = 400
 MESSAGES_PER_SECOND = 40
+# Connections at once, and new players a minute, from one address. A whole school can share one.
+PER_ADDRESS = int(os.environ.get("PER_ADDRESS", "60"))
 SAVING_AT_ONCE = 2_000  # more unsaved runs than this and new ones are let go
 RETRY_AFTER = (1, 2, 4, 8, 16, 32)  # seconds, if the database doesn't answer
 STORE_ERRORS = (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError)
@@ -58,6 +61,24 @@ class TurnMessage(BaseModel):
 MESSAGE = TypeAdapter(Annotated[PlayMessage | TurnMessage, Field(discriminator="type")])
 
 
+class Limits:
+    """Stops one computer from taking every place or filling the database."""
+
+    def __init__(self) -> None:
+        self.connected: Counter[str] = Counter()
+        self._created: dict[str, deque[float]] = {}
+
+    def may_create(self, address: str) -> bool:
+        now = time.monotonic()
+        if len(self._created) > 10_000:  # forget the addresses that are quiet
+            self._created = {a: t for a, t in self._created.items() if now - t[-1] < 60}
+        times = self._created.setdefault(address, deque(maxlen=PER_ADDRESS))
+        if len(times) == PER_ADDRESS and now - times[0] < 60:
+            return False
+        times.append(now)
+        return True
+
+
 class Scores:
     """Saves runs beside the game, so a slow or broken database never holds up an arena."""
 
@@ -65,19 +86,22 @@ class Scores:
         self.store = store
         self._saving: set[asyncio.Task] = set()
         self._closing = False
+        self.limits = Limits()
 
-    async def sign_in(self, client: Client, name: str, token: str | None) -> None:
+    async def sign_in(self, client: Client, name: str, token: str | None, address: str) -> None:
         """Find this browser's player, or make one. Without a database you can still play."""
         try:
             async with asyncio.timeout(2):
-                await self._sign_in(client, name, token)
+                await self._sign_in(client, name, token, address)
         except STORE_ERRORS:
             logger.warning("playing without saving scores", exc_info=True)
 
-    async def _sign_in(self, client: Client, name: str, token: str | None) -> None:
+    async def _sign_in(self, client: Client, name: str, token: str | None, address: str) -> None:
         if client.player is None:
             player = await self.store.find_player(token) if token else None
             if player is None:
+                if not self.limits.may_create(address):
+                    return  # they can still play, without saving scores
                 player, token = await self.store.create_player(name)
                 client.send(pack({"type": "account", "token": token}))
             client.player = player
@@ -200,14 +224,23 @@ async def connect(socket: WebSocket) -> None:
     if sum(len(arena.clients) for arena in arenas.open) >= MAX_CLIENTS:
         await socket.close(4429)
         return
+    address = socket.client.host if socket.client else ""
+    connected = app.state.scores.limits.connected
+    if connected[address] >= PER_ADDRESS:
+        await socket.close(4429)
+        return
+    connected[address] += 1
     client, arena = Client(), arenas.pick()
     arena.join(client)
     sending = asyncio.create_task(_send(socket, client))
     try:
-        await _listen(socket, client, arena)
+        await _listen(socket, client, arena, address)
     except (WebSocketDisconnect, RuntimeError):
         pass  # they left
     finally:
+        connected[address] -= 1
+        if not connected[address]:
+            del connected[address]
         arena.leave(client)
         sending.cancel()
 
@@ -219,7 +252,7 @@ async def _send(socket: WebSocket, client: Client) -> None:
         await socket.close(4408)  # too slow to keep up
 
 
-async def _listen(socket: WebSocket, client: Client, arena: Arena) -> None:
+async def _listen(socket: WebSocket, client: Client, arena: Arena, address: str) -> None:
     second, count = 0, 0
     while True:
         text = await socket.receive_text()
@@ -236,7 +269,7 @@ async def _listen(socket: WebSocket, client: Client, arena: Arena) -> None:
             if client.snake:
                 client.snake.turn(message.direction)
         elif client.snake is None:
-            await app.state.scores.sign_in(client, message.name, message.token)
+            await app.state.scores.sign_in(client, message.name, message.token, address)
             if not arena.play(client, message.name, message.skin):
                 client.send('{"type":"full"}')
 

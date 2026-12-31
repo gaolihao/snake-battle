@@ -28,13 +28,17 @@ let failures = 0;
 
 // Talking to the server
 
+const LOST = 'Lost the connection';
+
 function connect() {
   socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   socket.addEventListener('message', ({ data }) => receive(JSON.parse(data)));
-  socket.addEventListener('close', () => {
-    if (playing) crashed('Lost the connection', 'Trying to get back in…');
+  socket.addEventListener('close', ({ code }) => {
+    if (playing) crashed(LOST, 'Trying to get back in…');
     $('play').disabled = true;
-    $('problem').textContent = ++failures > 3 ? "Can't reach the game. Still trying…" : '';
+    failures += 1;
+    if (code === 4429) $('problem').textContent = 'The game is full right now. Trying again soon…';
+    else $('problem').textContent = failures > 3 ? "Can't reach the game. Still trying…" : '';
     setTimeout(connect, Math.min(1000 * failures, 8000));
   });
 }
@@ -51,6 +55,7 @@ function receive(message) {
     waiting = [];
     message.snakes.forEach(addSnake);
     $('play').disabled = false;
+    if ($('crash-title').textContent === LOST) $('crash-text').textContent = "You're back. Press Play again to join.";
     $('problem').textContent = '';
   } else if (message.type === 'you') {
     me = message.id;
@@ -198,6 +203,7 @@ let cell = 0;
 let cloth;
 let pictures;
 function resize() {
+  camera = null; // its place was measured in the old size
   const dpr = Math.min(devicePixelRatio, 2);
   canvas.width = innerWidth * dpr;
   canvas.height = innerHeight * dpr;
@@ -228,8 +234,8 @@ function outline({ cells, tail, still }, t) {
 function frame(now) {
   requestAnimationFrame(frame);
   if (!size) return;
-  // Steps are shown at an even pace, a little faster if more are waiting.
-  const pace = waiting.length > 1 ? stepTime * 0.8 : stepTime;
+  // Steps are shown at an even pace, and faster the more of them are waiting.
+  const pace = stepTime * (waiting.length > 2 ? 0.5 : waiting.length > 1 ? 0.8 : 1);
   if (now - stepAt >= pace && waiting.length) {
     stepAt = now - stepAt < pace * 2 ? stepAt + pace : now;
     do apply(waiting[0]);

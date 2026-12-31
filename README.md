@@ -1,6 +1,25 @@
 # Snake Battle
 
-Snake, with everyone in the same arena. Eat fruit, get longer, and make the other snakes crash into you. Computer snakes fill the empty places.
+Snake, with everyone in the same live arena. Eat fruit, get longer, and make the other snakes crash into you. Computer snakes fill the empty places, and half of them taught themselves to play.
+
+![Snake Battle](docs/game.png)
+
+- **Live multiplayer** over WebSockets. The server decides everything, 8 steps a second.
+- **Snakes trained with reinforcement learning**, starting from nothing and playing only against each other and simple rule-following snakes.
+- **Ratings, best lengths and past runs** in PostgreSQL. Play carries on if the database stops, and the runs are saved when it's back.
+- **Tested on bad connections** and with hundreds of simulated people. The numbers are in [REPORT.md](REPORT.md).
+
+[GUIDE.md](GUIDE.md) explains how it works and why. [DEPLOY.md](DEPLOY.md) shows how to put it online.
+
+## Run it
+
+With Docker, including the database:
+
+```powershell
+docker compose up --build
+```
+
+Or with only Python 3.13. Scores then last until you stop it:
 
 ```powershell
 python -m venv .venv
@@ -19,11 +38,15 @@ Then open http://localhost:8200. To run the tests:
 - Every snake moves one square, 8 times a second.
 - Hitting the edge or any snake, including yourself, ends your run. You turn into fruit.
 - When two snakes meet head to head, the longer one survives. If they're equally long, both crash.
+- When a snake crashes into you, you take rating points from it.
 
 | File | What it is |
 |---|---|
 | `snake/world.py` | The rules |
-| `snake/bots.py` | Computer snakes |
+| `snake/bots.py` | Computer snakes that follow simple rules |
+| `snake/learned.py`, `learned.npz` | Computer snakes that taught themselves |
 | `snake/arena.py` | A live arena and what it sends to browsers |
+| `snake/store.py`, `rating.py` | Saved players, runs and ratings |
 | `snake/app.py` | The web server |
 | `web/` | The screen |
+| `scripts/` | Training, comparing the snakes, and load tests |
