@@ -2,60 +2,48 @@
 
 One small server runs everything: the game, PostgreSQL, and Caddy, which handles HTTPS.
 
-## 1. Before you start
+**Cost, checked in December 2026.** A new AWS account on the Free plan gets $100 of credit and isn't charged anything. The server uses about $20 of it a month: $15 for a `t3.small`, $4 for its address and $1 for 16 GB of disk. After 6 months, or when the credit is used up, AWS closes the account by itself unless you upgrade it to a paid plan. People who have already had an AWS account don't get this.
 
-1. Create an AWS account at aws.amazon.com. It asks for a card.
-2. **Set a spending alert first.** In the AWS console, open **Billing and Cost Management > Budgets**, and create a monthly budget with an email alert at an amount you're happy to pay. A budget warns you, but it doesn't stop the server.
+## 1. Create the account
 
-## 2. Make the server
+Go to [aws.amazon.com/free](https://aws.amazon.com/free/), create an account and keep the **Free** plan.
 
-In **EC2 > Launch instance**, choose:
+## 2. Start the server
 
-- **Image**: Ubuntu Server 24.04 LTS
-- **Type**: `t3.small` (2 GB of memory). The page shows the price.
-- **Key pair**: create one and keep the downloaded file safe
-- **Network**: allow SSH from **My IP** only, and allow HTTP and HTTPS from anywhere
-- **Storage**: 16 GB
+At the top right, choose the region nearest to you, such as **US West (Oregon)**. Open **EC2 > Launch instance**:
 
-Then open **Elastic IPs**, allocate an address and connect it to the server, so its address doesn't change.
-
-## 3. Choose an address
-
-HTTPS needs a name, not only numbers. If you have a domain, add an `A` record that points to the server's IP. If you don't, `sslip.io` gives any IP a free name: for `203.0.113.7`, use `203-0-113-7.sslip.io`.
-
-## 4. Install and start
-
-Connect with **EC2 > your server > Connect**, or with `ssh`. Then:
+| Setting | Choose |
+|---|---|
+| Name | `snake-battle` |
+| Image | Ubuntu Server 24.04 LTS |
+| Instance type | `t3.small` |
+| Key pair | Proceed without a key pair |
+| Network | Turn off SSH. Turn on HTTPS and HTTP from the internet |
+| Storage | 16 GB, gp3 |
+| Advanced details > User data | The two lines below |
 
 ```bash
-curl -fsSL https://get.docker.com | sudo sh
-git clone https://github.com/gaolihao/snake-battle.git
-cd snake-battle
+#!/bin/bash
+curl -fsSL https://raw.githubusercontent.com/gaolihao/snake-battle/main/deploy/setup.sh | bash
 ```
 
-If the repository is private, GitHub asks for a login here. A read-only **deploy key** (in the repository's settings) is the safest choice.
+Select **Launch instance**. The server installs everything itself, which takes about 5 minutes.
 
-Make the settings file, with your own address in place of the example:
+## 3. Play
 
-```bash
-echo "DOMAIN=203-0-113-7.sslip.io" > .env
-echo "DB_PASSWORD=$(openssl rand -hex 24)" >> .env
-chmod 600 .env
-echo "COMPOSE_FILE=compose.yaml:deploy/compose.online.yaml" >> .env
-sudo docker compose up --build --detach
-```
+Copy the server's **Public IPv4 address**, change the dots to dashes and add `.sslip.io`. For `203.0.113.7`, open `https://203-0-113-7.sslip.io`.
 
-Open `https://` and your address. The certificate can take a minute the first time.
+## Looking after it
 
-## 5. Looking after it
+To run commands on the server, first let the browser terminal in: open the server's **Security** tab, select its security group, and add an inbound rule for **SSH** whose source is the prefix list named `com.amazonaws.<region>.ec2-instance-connect`. Then select **Connect > EC2 Instance Connect**.
 
 | To do this | Run |
 |---|---|
-| Update to the newest version | `git pull && sudo docker compose up --build --detach` |
-| See what it's doing | `sudo docker compose logs --tail 50 game` |
-| See people, delays and more | `sudo docker compose exec game python -c "import urllib.request as u; print(u.urlopen('http://localhost:8200/metrics').read().decode())"` |
-| Back up the database | `sudo docker compose exec -T db pg_dump -U game game > backup.sql` |
+| Update to the newest version | `sudo bash /opt/snake-battle/deploy/setup.sh` |
+| See how the setup went | `sudo tail -50 /var/log/cloud-init-output.log` |
+| See what the game is doing | `cd /opt/snake-battle && sudo docker compose logs --tail 50 game` |
+| Back up the database | `cd /opt/snake-battle && sudo docker compose exec -T db pg_dump -U game game > ~/backup.sql` |
 
-An update restarts the game, so everyone has to join again. Their runs are saved first.
-
-To stop paying, terminate the server **and** release the Elastic IP, because AWS charges for an address even when nothing uses it.
+- An update restarts the game, so everyone has to join again. Their runs are saved first.
+- **Restarting** the server keeps its address. **Stopping** and starting it gives a new one, so run the update command again afterwards.
+- To stop using credit, **terminate** the server. That deletes the scores too.
