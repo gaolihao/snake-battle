@@ -29,6 +29,13 @@
       <ol id="top" aria-label="Longest snakes"></ol>
       <canvas id="map" width="112" height="112" aria-hidden="true"></canvas>
       <p id="news" role="status"></p>
+      <button id="sound" type="button" data-sound aria-label="Sound">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path class="speaker" d="M3 9v6h4l6 5V4L7 9z" />
+          <path class="waves" d="M16 9q2.5 3 0 6M18.7 6.5q5 5.5 0 11" />
+          <path class="cross" d="M16.5 9.5l5 5m0-5l-5 5" />
+        </svg>
+      </button>
     </section>
 
     <main id="panel">
@@ -55,6 +62,7 @@
       </form>
       <p id="keys"></p>
       <p id="more"><button id="open-scores" type="button">Best snakes</button><a href="https://github.com/gaolihao/snake-battle">See the code</a></p>
+      <p id="sound-line"><button type="button" data-sound>Sound: <span id="sound-word">on</span></button></p>
     </main>
 
     <dialog id="scores" aria-labelledby="scores-title">

@@ -3,6 +3,7 @@
 import './scores.js';
 import { Ahead } from './ahead.js';
 import { choice, home, off, playAlone, solo } from './mode.js';
+import { play, wake } from './sound.js';
 import { SKINS, drawSnake, makeCloth, makeFruit } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,6 +25,7 @@ let me = null; // my snake's id
 let playing = false;
 let longest = 0;
 let puffs = [];
+let heard = new Set(); // fruit I've bitten on screen, before the server's answer
 let eating = new Set(); // fruit whose snake is still sliding toward it
 let camera = null;
 let failures = 0;
@@ -152,6 +154,7 @@ function apply(message) {
     snake.tail = snake.cells.at(-1);
     if (ate) {
       fruit.delete(snake.cells[0]);
+      if (!heard.delete(snake.cells[0]) && id === me) play('eat');
       eating.add(snake.cells[0]);
     } else snake.cells.pop();
   }
@@ -159,15 +162,22 @@ function apply(message) {
     const snake = snakes.get(id);
     if (!snake) continue;
     puff(snake);
-    if (id === me) crashed(...reason(snake, by));
+    if (id === me) {
+      play('crash');
+      crashed(...reason(snake, by));
+    }
     else if (by !== null && by === me) {
       caught += 1;
+      play('caught');
       news(`${snake.name} crashed into you!`);
     }
     snakes.delete(id);
   }
   for (const id of message.gone ?? []) snakes.delete(id);
-  for (const cell of message.eaten ?? []) fruit.delete(cell);
+  for (const cell of message.eaten ?? []) {
+    fruit.delete(cell);
+    heard.delete(cell);
+  }
   message.born?.forEach(addSnake);
   for (const cell of message.fruit ?? []) fruit.add(cell);
   if (snakes.has(me) && !playing) started();
@@ -179,6 +189,8 @@ function started() {
   playing = true;
   longest = caught = 0;
   startedAt = performance.now();
+  heard.clear();
+  play('start');
   $('points').textContent = '';
   document.body.className = 'playing';
   $('play').blur();
@@ -188,6 +200,7 @@ function reason(snake, by) {
   longest = Math.max(longest, snake.cells.length);
   const best = Math.max(saved.best ?? 0, longest);
   const record = longest > (saved.best ?? 0) && saved.best;
+  if (record) play('best');
   saved.best = best;
   save();
   const other = by !== null && snakes.get(by);
@@ -241,6 +254,7 @@ for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type,
 
 $('form').addEventListener('submit', (event) => {
   event.preventDefault();
+  wake();
   if (!$('name').value.trim()) return;
   keepName();
   const token = localStorage.getItem('snake-token');
@@ -340,7 +354,12 @@ function frame(now) {
     Math.abs(x - camera.x) < width / 2 + margin && Math.abs(y - camera.y) < height / 2 + margin;
   for (const index of t < 0.55 ? [...fruit, ...eating] : fruit) {
     const [x, y] = place(index);
-    if (!seen([x, y]) || tasted(mine, index)) continue;
+    const bitten = tasted(mine, index);
+    if (bitten && fruit.has(index) && !heard.has(index) && !ahead.snake.dead) {
+      heard.add(index);
+      play('eat');
+    }
+    if (!seen([x, y]) || bitten) continue;
     const bob = calm ? 0 : Math.sin(now / 350 + index) * cell * 0.05;
     g.drawImage(pictures[(Math.imul(index, 2654435761) >>> 16) % pictures.length], x - cell / 2, y - cell / 2 + bob);
   }
