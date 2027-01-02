@@ -69,6 +69,27 @@ def test_browsers_never_drift_from_the_server(seed, monkeypatch):
                 assert follower.fruit == arena.world.fruit
 
 
+def test_a_turn_waits_for_the_step_it_is_meant_for(monkeypatch):
+    monkeypatch.setattr(arena_module.asyncio, "create_task", lambda run: run.close())
+    arena = Arena(1)
+    client = Client()
+    arena.join(client)
+    arena.play(client, "Ada", 1)
+    snake = client.snake
+    side = 2 if snake.direction < 2 else 0
+    first = snake.direction
+    arena.turn(client, side, arena.steps + 2)
+    arena.step()
+    assert snake.direction == first
+    arena.step()
+    assert snake.direction == side
+    # Too late, or much too far ahead, means the next step.
+    for direction, at in ((first, arena.steps - 1), (side, arena.steps + 1000)):
+        arena.turn(client, direction, at)
+        arena.step()
+        assert snake.direction == direction
+
+
 def test_a_slow_browser_is_dropped(monkeypatch):
     monkeypatch.setattr(arena_module.asyncio, "create_task", lambda run: run.close())
     arena = Arena(1)

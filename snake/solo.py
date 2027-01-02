@@ -30,8 +30,10 @@ class Solo:
 
     def receive(self, text: str) -> None:
         message = json.loads(text)
-        if message["type"] == "turn" and self.client.snake:
-            self.client.snake.turn(message["direction"])
+        if message["type"] == "turn":
+            self.arena.turn(self.client, message["direction"], message.get("at"))
+        elif message["type"] == "ping":
+            self.client.send(pack({"type": "pong"}))
         elif message["type"] == "play" and not self.arena.play(
             self.client, message["name"], message["skin"]
         ):

@@ -55,9 +55,16 @@ class PlayMessage(BaseModel):
 class TurnMessage(BaseModel):
     type: Literal["turn"]
     direction: Annotated[int, Field(ge=0, le=3)]
+    at: int | None = None  # the step it's meant for, or the next one
 
 
-MESSAGE = TypeAdapter(Annotated[PlayMessage | TurnMessage, Field(discriminator="type")])
+class PingMessage(BaseModel):
+    type: Literal["ping"]
+
+
+MESSAGE = TypeAdapter(
+    Annotated[PlayMessage | TurnMessage | PingMessage, Field(discriminator="type")]
+)
 
 
 class Limits:
@@ -261,8 +268,9 @@ async def _listen(socket: WebSocket, client: Client, arena: Arena, address: str)
         except ValidationError:
             continue
         if message.type == "turn":
-            if client.snake:
-                client.snake.turn(message.direction)
+            arena.turn(client, message.direction, message.at)
+        elif message.type == "ping":
+            client.send('{"type":"pong"}')
         elif client.snake is None:
             await app.state.scores.sign_in(client, message.name, message.token, address)
             if not arena.play(client, message.name, message.skin):

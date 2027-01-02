@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
@@ -32,6 +32,7 @@ STEP_TIME = 0.125
 SNAKES = 12  # computer snakes fill the arena up to this many
 SKINS = 8
 TRAINED = 0.5  # how many of the computer snakes are trained, the rest follow simple rules
+FURTHEST = 4  # a turn can be meant for a step this far ahead, at most
 MAX_WAITING = 40  # unsent messages before a slow connection is dropped
 
 BRAIN = load_brain()
@@ -48,6 +49,7 @@ class Client:
     player: Player | None = None  # None when scores can't be saved
     started: float = 0
     caught: int = 0
+    plan: deque[tuple[int, int]] = field(default_factory=deque)  # turns for later steps
 
     def send(self, message: str) -> None:
         try:
@@ -88,6 +90,7 @@ class Arena:
         self._on_end = on_end
         self.world = World(SIZE, SIZE, FRUIT, seed)
         self.clients: set[Client] = set()
+        self.steps = 0  # since the arena opened
         self.paused = False  # only when someone plays alone
         self._styles: dict[int, Style | None] = {}  # None for a trained snake
         self._born: list[Snake] = []
@@ -111,6 +114,7 @@ class Arena:
                     "type": "arena",
                     "size": SIZE,
                     "step": STEP_TIME * 1000,
+                    "n": self.steps,
                     "snakes": [pack_snake(s) for s in self.world.snakes.values()],
                     "fruit": sorted(self.world.fruit),
                 }
@@ -137,9 +141,19 @@ class Arena:
         if snake is None:
             return False
         client.snake, client.started, client.caught = snake, time.monotonic(), 0
+        client.plan.clear()
         self._born.append(snake)
         client.send(pack({"type": "you", "id": snake.id}))
         return True
+
+    def turn(self, client: Client, direction: int, at: int | None = None) -> None:
+        """Turn in step `at`, which the browser has already shown. Too late means the next step."""
+        if not client.snake:
+            return
+        if at is None or not self.steps + 1 < at <= self.steps + FURTHEST:
+            client.snake.turn(direction)
+        elif len(client.plan) < FURTHEST:
+            client.plan.append((at, direction))
 
     def _retire_a_bot(self) -> None:
         """Make space for a person by taking out the shortest computer snake."""
@@ -184,6 +198,10 @@ class Arena:
                 client.send(pack({"type": "stopped"}))
 
     def step(self) -> None:
+        self.steps += 1
+        for client in self.clients:
+            while client.snake and client.plan and client.plan[0][0] <= self.steps:
+                client.snake.turn(client.plan.popleft()[1])
         for snake_id, style in self._styles.items():
             if style:
                 snake = self.world.snakes[snake_id]
@@ -237,6 +255,8 @@ class Arena:
         fruit = [cell for cell in self._fruit if cell in self.world.fruit]
         eaten = [s.cells[0] for s in self._born]
         message = {"type": "step" if stepped else "change", "moved": moved}
+        if stepped:
+            message["n"] = self.steps
         for key, value in (
             ("died", died),
             ("gone", self._gone),

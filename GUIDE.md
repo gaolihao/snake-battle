@@ -16,7 +16,7 @@ Read this next to the code. It explains the main choices, so you can explain the
 
 **Why send only changes?** Every snake's full body would be a much bigger message, and it would grow as snakes do. A new visitor gets the whole arena once, then only changes. The risk is that a copy slowly drifts from the truth, so `test_browsers_never_drift_from_the_server` plays random games and compares them.
 
-**Why not show your own turn at once, before the server answers?** Many shooters do that. Here a turn waits for the next step anyway, so most of the delay is the game's own rhythm. Guessing would also sometimes show you surviving a crash that really happened.
+**Why does your own turn show before the server answers?** Waiting for the answer made the controls feel slow: about 180 ms from key to turn, even on one computer. So `web/ahead.js` draws your own snake a moment ahead, where it will be when your keys reach the server. Each turn says which step it's meant for, and the server makes it in that step. At the distance of a server 70 ms away, a turn now shows after about 90 ms, and most of that is waiting for the next square. The server still decides everything, and each of its steps corrects the guess. The cost is that you can see yourself move for about a tenth of a second after a crash that already happened.
 
 ## Slow people don't slow others
 

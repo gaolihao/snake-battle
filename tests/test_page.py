@@ -87,3 +87,38 @@ def test_a_whole_run(browser, address, screen):
     page.wait_for_selector("body.playing")
     assert errors == []
     context.close()
+
+
+def test_my_own_turn_is_shown_before_the_answer(browser, address):
+    page = browser.new_page()
+    page.goto(address)
+    found = page.evaluate("""async () => {
+      const { Ahead } = await import('/ahead.js');
+      const ahead = new Ahead(20, 125);
+      ahead.answered(75); // with the margin, 100 ms ahead
+      ahead.arrived(10, 1250);
+      ahead.tick(1250);
+      ahead.born([1, 'Ada', 0, 3, [105, 104, 103]], 10);
+      const before = ahead.view(new Set()).n;
+      const at = ahead.turn(1);
+      const back = ahead.turn(0); // straight back isn't possible
+      ahead.tick(1280);
+      const turned = ahead.view(new Set([125])).cells;
+      ahead.moved(1, true, 11); // the server agrees
+      const same = ahead.view(new Set()).cells;
+      // The next turn reaches the server one step late, so it's shown one step later.
+      const late = ahead.turn(3);
+      ahead.moved(1, false, 12);
+      ahead.tick(1400);
+      return { before, at, back, turned, same, late, plan: ahead.plan.map((turn) => turn.at) };
+    }""")
+    assert found == {
+        "before": 10,
+        "at": 11,
+        "back": None,
+        "turned": [125, 105, 104, 103],
+        "same": [125, 105, 104, 103],
+        "late": 12,
+        "plan": [13],
+    }
+    page.close()
