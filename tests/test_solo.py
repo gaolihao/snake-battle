@@ -38,7 +38,7 @@ def test_playing_alone_keeps_the_rating(monkeypatch):
 def test_the_public_page_needs_only_its_own_files_and_numpy(tmp_path):
     site = tmp_path / "site"
     subprocess.run([sys.executable, ROOT / "scripts" / "build_page.py", site], check=True)
-    assert 'data-mode="solo"' in (site / "index.html").read_text(encoding="utf-8")
+    assert 'data-server="https://' in (site / "index.html").read_text(encoding="utf-8")
     check = (
         "import sys\n"
         "for name in ('prometheus_client', 'asyncpg', 'fastapi'): sys.modules[name] = None\n"

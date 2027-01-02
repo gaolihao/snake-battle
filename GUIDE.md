@@ -2,7 +2,7 @@
 
 Read this next to the code. It explains the main choices, so you can explain them too.
 
-![Browsers send turns to one Python server, which sends back what changed 8 times a second and saves runs in PostgreSQL. The public page runs the same arena code inside the browser.](docs/architecture.svg)
+![Browsers send turns to one Python server, which sends back what changed 8 times a second and saves runs in PostgreSQL. Playing alone runs the same arena code inside the browser.](docs/architecture.svg)
 
 ## One message, from key to screen
 
@@ -41,16 +41,18 @@ A rating is Elo, as in chess. The arena never ends, so every crash counts as a s
 
 Playing needs only NumPy, so the server doesn't have to install PyTorch. All trained snakes in an arena are decided together, which is much faster than one by one.
 
-## The public page has no server
+## The public page can play with or without the server
 
-GitHub Pages can only send files, so it can't run the game server. On the [public page](https://gaolihao.github.io/snake-battle/), the same Python code runs inside your browser with Pyodide, which is Python built for browsers.
+GitHub Pages can only send files, so the [public page](https://gaolihao.github.io/snake-battle/) connects to the game server on AWS. Browsers say which website a connection comes from, and the server only lets in its own page and the one in `PUBLIC_PAGE`.
+
+**If the server doesn't answer within 5 seconds, the page plays alone instead**, so the link keeps working when the server is off. You can also choose to play alone. Then the same Python code runs inside your browser with Pyodide, which is Python built for browsers.
 
 - **One set of rules.** `snake/solo.py` starts a normal arena and passes on the same messages, so the screen hardly knows the difference. A JavaScript copy of the rules could slowly become different.
 - **It runs in a worker**, a separate thread, so a slow step doesn't freeze the drawing.
 - **It waits for you.** Nobody else is in that arena, so it pauses when you switch tabs. On the server it can't, because other people are still playing.
-- **The costs:** the first visit has to download Python and NumPy, you only play against computer snakes, and scores stay in your browser, where you could change them.
+- **The costs:** the first visit has to download Python and NumPy, you only play against computer snakes, and those scores stay in your browser, where you could change them.
 
-`python scripts/build_page.py site` builds it. The result goes on the `gh-pages` branch.
+`python scripts/build_page.py site` builds it. The result goes on the `gh-pages` branch. The server's address is in that script, so build the page again if the address changes.
 
 ## How it's tested
 

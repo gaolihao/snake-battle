@@ -64,7 +64,7 @@
 
   <!-- the page without a server -->
   <rect class="area" x="30" y="236" width="372" height="240" rx="18"/>
-  <text class="name" x="52" y="270">Public page</text>
+  <text class="name" x="52" y="270">Playing alone</text>
   <text x="380" y="270" text-anchor="end">no server needed</text>
   <rect class="box" x="52" y="296" width="112" height="152" rx="13"/>
   <text class="name mid" x="108" y="364">Screen</text>

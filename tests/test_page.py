@@ -3,9 +3,16 @@
 To run it: pip install playwright, then playwright install chromium (or have Chrome).
 """
 
+import functools
+import http.server
 import os
+import socket
+import subprocess
+import sys
 import threading
 import time
+import urllib.request
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -121,4 +128,87 @@ def test_my_own_turn_is_shown_before_the_answer(browser, address):
         "late": 12,
         "plan": [13],
     }
+    page.close()
+
+
+def free_port():
+    with socket.socket() as found:
+        found.bind(("127.0.0.1", 0))
+        return found.getsockname()[1]
+
+
+@pytest.fixture
+def public_page(tmp_path):
+    """The public page on one address, and the server it uses on another."""
+    root = Path(__file__).resolve().parents[1]
+    port = free_port()
+    site, server = tmp_path / "site", f"http://127.0.0.1:{port}"
+    build = [sys.executable, root / "scripts" / "build_page.py", site, "http://x/", server]
+    subprocess.run(build, check=True)
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+    files = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(Quiet, directory=site)
+    )
+    threading.Thread(target=files.serve_forever, daemon=True).start()
+    page = f"http://127.0.0.1:{files.server_port}"
+    started = []
+
+    def start(allowed):
+        env = os.environ | {"PORT": str(port), "PUBLIC_PAGE": allowed}
+        env.pop("DATABASE_URL", None)
+        started.append(subprocess.Popen([sys.executable, "-m", "snake.app"], cwd=root, env=env))
+        for _ in range(200):
+            try:
+                return urllib.request.urlopen(f"{server}/healthz").close()
+            except OSError:
+                time.sleep(0.1)
+        raise AssertionError("the server didn't start")
+
+    yield page, start
+    for process in started:
+        process.kill()
+        process.wait()
+    files.shutdown()
+
+
+def test_the_public_page_plays_live_or_alone(browser, public_page):
+    address, start = public_page
+    start(address)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(address)
+    page.fill("#name", "Ada")
+    page.click("#play")
+    page.wait_for_selector("body.playing")
+    page.keyboard.press("ArrowUp")
+    page.wait_for_selector("body.crashed", timeout=20_000)
+    page.wait_for_function("document.querySelector('#points').textContent.startsWith('Rating')")
+    page.click("#open-scores")
+    page.locator("#list .who", has_text="Ada").wait_for()
+    page.click("[data-list=mine]")
+    page.get_by_text("Your rating is").wait_for()
+    page.click("#close-scores")
+    page.click("#alone")
+    page.wait_for_url("**/?alone")
+    assert "computer snakes" in page.inner_text("#lead")
+    assert page.input_value("#name") == "Ada"
+    page.click("#together")
+    page.wait_for_selector("#play:enabled")
+    assert "alone" not in page.url
+    context.close()
+
+
+@pytest.mark.parametrize("server", ["off", "only for another page"])
+def test_the_public_page_plays_alone_without_the_server(browser, public_page, server):
+    address, start = public_page
+    if server != "off":
+        start("https://example.com")
+    page = browser.new_page()
+    page.goto(address)
+    page.wait_for_url("**/?alone=off", timeout=15_000)
+    assert "isn't answering" in page.inner_text("#lead")
     page.close()

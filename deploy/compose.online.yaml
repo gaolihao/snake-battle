@@ -3,6 +3,7 @@ services:
   game:
     environment:
       DATABASE_URL: postgresql://game:${DB_PASSWORD:?set it in .env}@db/game
+      PUBLIC_PAGE: ${PUBLIC_PAGE:-https://gaolihao.github.io} # its visitors may play here too
       FORWARDED_ALLOW_IPS: "*" # only Caddy can reach the game, so its headers can be trusted
     ports: !reset []
 

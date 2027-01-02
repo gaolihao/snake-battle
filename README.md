@@ -4,7 +4,7 @@
 
 Snake, with everyone in the same live arena. Eat fruit, get longer, and make the other snakes crash into you. Computer snakes fill the empty places, and half of them taught themselves to play.
 
-**[Play live with other people](https://18-191-237-195.sslip.io)** on a small AWS server, or **[play against computer snakes](https://gaolihao.github.io/snake-battle/)** without one.
+**[Play it now](https://gaolihao.github.io/snake-battle/)**, live with other people on a small AWS server, or alone against computer snakes.
 
 [![Ten seconds of play: a snake eats fruit, squeezes between other players, and one of them crashes into it](docs/play.webp)](https://gaolihao.github.io/snake-battle/)
 
@@ -19,7 +19,7 @@ Snake, with everyone in the same live arena. Eat fruit, get longer, and make the
 
 ## How it fits together
 
-![Browsers send turns to one Python server, which sends back what changed 8 times a second and saves runs in PostgreSQL. The public page runs the same arena code inside the browser.](docs/architecture.svg)
+![Browsers send turns to one Python server, which sends back what changed 8 times a second and saves runs in PostgreSQL. Playing alone runs the same arena code inside the browser.](docs/architecture.svg)
 
 Red arrows are turns, and blue arrows are what changed. [GUIDE.md](GUIDE.md) explains the choices behind it.
 
@@ -63,7 +63,7 @@ Some of them play the page in Chrome, and are skipped if you don't have it.
 | `snake/store.py`, `rating.py` | Saved players, runs and ratings |
 | `snake/app.py` | The web server |
 | `web/` | The screen |
-| `snake/solo.py`, `web/solo*.js` | The public page, which runs the arena inside the browser |
+| `snake/solo.py`, `web/solo*.js` | Playing alone, with the arena inside the browser |
 | `deploy/aws/` | Put the public page on AWS for free |
 | `scripts/` | Training, comparing the snakes, and load tests |
 

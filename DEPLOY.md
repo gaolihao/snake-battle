@@ -76,6 +76,8 @@ Select **Launch instance**. The server installs everything itself, which takes a
 
 Copy the server's **Public IPv4 address**, change the dots to dashes and add `.sslip.io`. For `203.0.113.7`, open `https://203-0-113-7.sslip.io`.
 
+To let your own public page play on it, set `PUBLIC_PAGE` in `deploy/compose.online.yaml` to the page's website, and `SERVER` in `scripts/build_page.py` to the server's address. Then build the page again.
+
 ## Looking after it
 
 To run commands on the server, first let the browser terminal in: open the server's **Security** tab, select its security group, and add an inbound rule for **SSH** whose source is the prefix list named `com.amazonaws.<region>.ec2-instance-connect`. Then select **Connect > EC2 Instance Connect**.

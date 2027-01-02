@@ -1,8 +1,9 @@
-"""Build the public page, which plays without a server.
+"""Build the public page, for playing with other people or alone.
 
-python scripts/build_page.py site [address]
+python scripts/build_page.py site [address] [server]
 
-It's the normal screen, told to run the arena itself, plus the Python files it needs.
+It's the normal screen, told where the server is, plus the Python files for playing alone.
+If the server doesn't answer, the page plays alone. Without a server it always does.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CODE = "https://github.com/gaolihao/snake-battle"
 ADDRESS = "https://gaolihao.github.io/snake-battle/"
+SERVER = "https://18-191-237-195.sslip.io"
 PREVIEW = """<meta property="og:type" content="website" />
     <meta property="og:title" content="Snake Battle" />
     <meta property="og:description" content="Outsmart snakes that taught themselves to play." />
@@ -24,24 +26,20 @@ PREVIEW = """<meta property="og:type" content="website" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
 """
-LEAD = "Eat fruit, get longer, and make the other snakes crash into you."
-SOLO_LEAD = (
-    "Eat fruit, get longer, and make the computer snakes crash into you."
-    " Half of them taught themselves to play."
-)
 MORE = '<button id="open-scores" type="button">Best snakes</button>'
 
 
 def main() -> None:
     site = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "site")
     preview = PREVIEW.replace("{ADDRESS}", sys.argv[2] if len(sys.argv) > 2 else ADDRESS)
+    # Another address is another website, which the server only lets in if it's told to.
+    server = sys.argv[3] if len(sys.argv) > 3 else "" if len(sys.argv) > 2 else SERVER
     if site.exists():
         raise SystemExit(f"{site} already exists. Delete it first.")
     shutil.copytree(ROOT / "web", site)
     page = (site / "index.html").read_text(encoding="utf-8")
     for old, new in (
-        ('<html lang="en">', '<html lang="en" data-mode="solo">'),
-        (LEAD, SOLO_LEAD),
+        ('<html lang="en">', f'<html lang="en" data-server="{server}">'),
         ("    <title>", f"    {preview}    <title>"),  # shown when someone shares the link
         (MORE, f'{MORE}<a href="{CODE}">See the code</a>'),
     ):

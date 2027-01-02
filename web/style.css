@@ -64,9 +64,10 @@ legend { padding: 0; margin: 8px 0; }
 #scores::backdrop { background: rgb(29 53 87 / 55%); }
 #scores form { position: absolute; right: 18px; top: 16px; margin: 0; }
 #close-scores { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--cloth); font-size: 1.6rem; line-height: 1; cursor: pointer; }
-#tabs { display: flex; gap: 6px; margin: 18px 0 12px; padding: 5px; border-radius: 14px; background: var(--cloth); }
-#tabs button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: none; font-weight: 700; cursor: pointer; }
-#tabs [aria-pressed='true'] { background: var(--ink); color: #fff; }
+#tabs, #modes { display: flex; gap: 6px; margin: 18px 0 12px; padding: 5px; border-radius: 14px; background: var(--cloth); }
+#modes + form { margin-top: 12px; }
+#tabs button, #modes a { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: none; font-weight: 700; cursor: pointer; }
+#tabs [aria-pressed='true'], #modes [aria-current] { background: var(--ink); color: #fff; }
 #list { list-style: none; }
 #tabs[hidden] + #list { margin-top: 14px; }
 #list li { display: flex; align-items: baseline; gap: 12px; padding: 9px 4px; border-bottom: 2px solid var(--cloth); }
@@ -77,6 +78,8 @@ legend { padding: 0; margin: 8px 0; }
 #list .value { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #list-note { margin-top: 12px; }
 #list-note:empty { display: none; }
+
+#modes a { display: grid; place-items: center; flex: 1 auto; color: inherit; text-decoration: none; white-space: nowrap; }
 
 /* While playing */
 #hud { position: fixed; inset: env(safe-area-inset-top) 0 0; pointer-events: none; }
@@ -98,6 +101,8 @@ legend { padding: 0; margin: 8px 0; }
 /* A phone on its side: keep the button on screen */
 @media (max-height: 520px) {
   #panel { padding: 16px 24px; }
+  #modes { margin: 8px 0 0; }
+  #modes a { min-height: 36px; }
   form { margin-top: 10px; }
   h1 { font-size: 2.3rem; }
   #play { min-height: 50px; margin-top: 4px; }

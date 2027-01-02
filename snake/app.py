@@ -24,6 +24,7 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field, StringConstraints, TypeAdapter, ValidationError
@@ -38,6 +39,8 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 PLACES = 20  # in one arena, for everyone who has the page open
 MAX_CLIENTS = 400
 MESSAGES_PER_SECOND = 40
+# Another website whose visitors may play here, such as https://someone.github.io
+PUBLIC_PAGE = os.environ.get("PUBLIC_PAGE")
 # Connections at once, and new players a minute, from one address. A whole school can share one.
 PER_ADDRESS = int(os.environ.get("PER_ADDRESS", "60"))
 SAVING_AT_ONCE = 2_000  # more unsaved runs than this and new ones are let go
@@ -214,11 +217,16 @@ async def headers(request: Request, call_next):
     return response
 
 
+if PUBLIC_PAGE:  # let it read the scores too
+    app.add_middleware(CORSMiddleware, allow_origins=[PUBLIC_PAGE], allow_headers=["Authorization"])
+
+
 @app.websocket("/ws")
 async def connect(socket: WebSocket) -> None:
     # Browsers don't apply the same-origin rule to WebSockets, so check it here.
     origin = socket.headers.get("origin")
-    if origin and origin.split("://", 1)[-1] != socket.headers.get("host"):
+    here = origin and origin.split("://", 1)[-1] == socket.headers.get("host")
+    if origin and not here and origin != PUBLIC_PAGE:
         await socket.close(1008)
         return
     arenas: Arenas = app.state.arenas
