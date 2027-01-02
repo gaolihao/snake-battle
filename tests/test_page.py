@@ -96,6 +96,36 @@ def test_a_whole_run(browser, address, screen):
     context.close()
 
 
+def test_sounds_can_be_turned_off(browser, address):
+    context = browser.new_context()
+    context.add_init_script(
+        "window.sounds = []; document.addEventListener('sound', (e) => sounds.push(e.detail))"
+    )
+    page = context.new_page()
+    page.goto(address)
+    page.fill("#name", "Mimi")  # typing an M changes nothing
+    assert page.inner_text("#sound-word") == "on"
+    page.click("#play")
+    page.wait_for_selector("body.playing")
+    page.keyboard.press("ArrowUp")
+    page.wait_for_selector("body.crashed", timeout=20_000)
+    heard = page.evaluate("sounds")
+    assert heard[0] == "start" and "crash" in heard
+
+    page.keyboard.press("m")
+    assert page.inner_text("#sound-word") == "off"
+    page.reload()
+    assert page.inner_text("#sound-word") == "off"  # it's remembered
+    page.click("#play")
+    page.wait_for_selector("body.playing")
+    page.click("#sound")
+    assert page.get_attribute("#sound", "aria-pressed") == "true"
+    page.click("#sound")
+    page.wait_for_selector("body.crashed", timeout=20_000)
+    assert page.evaluate("sounds") == []
+    context.close()
+
+
 def test_my_own_turn_is_shown_before_the_answer(browser, address):
     page = browser.new_page()
     page.goto(address)

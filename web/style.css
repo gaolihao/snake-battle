@@ -58,6 +58,9 @@ legend { padding: 0; margin: 8px 0; }
 
 #more { display: flex; justify-content: space-between; margin-top: 10px; }
 #more button, #more a { padding: 6px 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+#sound-line { margin-top: 2px; }
+#sound-line button { padding: 6px 0; border: 0; background: none; font-weight: 700; cursor: pointer; }
+#sound-line span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 /* Best snakes */
 #scores { width: min(470px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 28px 32px; border: 0; border-radius: 22px; background: #fff; color: inherit; box-shadow: 0 7px 0 rgb(29 53 87 / 90%); }
@@ -95,6 +98,10 @@ legend { padding: 0; margin: 8px 0; }
 #map { position: absolute; right: 16px; bottom: 16px; width: 112px; height: 112px; border-radius: 12px; background: rgb(255 255 255 / 80%); }
 #top, #map { transition: opacity 0.2s; }
 .faint { opacity: 0.25; }
+#sound { position: absolute; left: 16px; bottom: 16px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 12px; background: rgb(255 255 255 / 80%); cursor: pointer; pointer-events: auto; }
+#sound path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#sound .speaker { fill: currentColor; }
+#sound[aria-pressed='true'] .cross, #sound[aria-pressed='false'] .waves { display: none; }
 #news { position: absolute; left: 50%; top: 18%; font: 400 1.7rem 'Titan One', sans-serif; white-space: nowrap; transform: translateX(-50%); -webkit-text-stroke: 6px #fff; paint-order: stroke fill; opacity: 0; transition: opacity 0.3s; }
 #news.on { opacity: 1; }
 
@@ -116,6 +123,7 @@ legend { padding: 0; margin: 8px 0; }
   .score b { font-size: 2.7rem; }
   #top { width: 148px; right: 10px; top: 10px; padding: 7px 10px; font-size: 0.88rem; }
   #top li:nth-child(n + 4):not(.me) { display: none; }
+  #sound { left: 10px; bottom: 14px; }
   #map { width: 78px; height: 78px; right: 10px; bottom: 14px; }
   #news { font-size: 1.25rem; }
 }
