@@ -1,6 +1,7 @@
 // Keeps a copy of the arena from the server's messages, and turns keys and swipes into turns.
 
 import './scores.js';
+import { Ahead } from './ahead.js';
 import { SKINS, drawSnake, makeCloth, makeFruit } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,11 +14,11 @@ const saved = JSON.parse(localStorage.getItem('snake') ?? '{}');
 
 let socket;
 let size = 0; // the arena is size × size squares, walls included
-let stepTime = 125;
 let snakes = new Map(); // id → { name, skin, direction, cells, tail }
 let fruit = new Set();
 let waiting = []; // steps that have arrived but aren't on screen yet
-let stepAt = 0; // when the step on screen began
+let shown = 0; // the number of the step on screen
+let ahead = null; // my own snake, a moment ahead of the others
 let me = null; // my snake's id
 let playing = false;
 let longest = 0;
@@ -55,19 +56,32 @@ let resume;
 if (solo) {
   document.addEventListener('visibilitychange', () => {
     clearTimeout(resume);
+    if (ahead) ahead.held = true;
     if (document.hidden) return void socket?.pause(true);
     if (playing) news('Get ready…');
-    resume = setTimeout(() => socket?.pause(false), playing ? 1200 : 0);
+    resume = setTimeout(() => {
+      if (ahead) ahead.held = false;
+      socket?.pause(false);
+    }, playing ? 1200 : 0);
   });
 }
 
 const send = (message) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(message));
 
+let asked = 0;
+function ask() { // how long is the way to the server and back?
+  asked = performance.now();
+  send({ type: 'ping' });
+}
+setInterval(() => document.hidden || ask(), 2000);
+
 function receive(message) {
   if (message.type === 'arena') {
     failures = 0;
     ({ size } = message);
-    stepTime = message.step;
+    shown = message.n;
+    ahead = new Ahead(size, message.step);
+    ask();
     snakes = new Map();
     fruit = new Set(message.fruit);
     waiting = [];
@@ -77,6 +91,8 @@ function receive(message) {
     $('play').textContent = $('crash').hidden ? 'Play' : 'Play again';
     if ($('crash-title').textContent === LOST) $('crash-text').textContent = "You're back. Press Play again to join.";
     $('problem').textContent = '';
+  } else if (message.type === 'pong') {
+    ahead.answered(performance.now() - asked);
   } else if (message.type === 'you') {
     me = message.id;
   } else if (message.type === 'account') {
@@ -89,10 +105,22 @@ function receive(message) {
   } else if (message.type === 'stopped') {
     socket.close();
   } else {
+    if (message.type === 'step') ahead.arrived(message.n, performance.now());
+    correct(message);
     waiting.push(message);
     // After a pause, such as a hidden tab, jump straight to now.
     while (waiting.length > 4) apply(waiting.shift());
   }
+}
+
+/** Put my own snake right as soon as the server's answer is here. */
+function correct({ n, moved, died, born }) {
+  if (me === null) return;
+  const mine = moved.find(([id]) => id === me);
+  if (mine && ahead.snake) ahead.moved(mine[1], mine[2], n);
+  const begun = born?.find(([id]) => id === me);
+  if (begun) ahead.born([...begun.slice(0, 4), [...begun[4]]], n ?? shown);
+  if (died?.some(([id]) => id === me)) ahead.snake.dead = true;
 }
 
 function addSnake([id, name, skin, direction, cells]) {
@@ -102,6 +130,7 @@ function addSnake([id, name, skin, direction, cells]) {
 function apply(message) {
   const steps = [-size, size, -1, 1];
   if (message.type === 'step') {
+    shown = message.n;
     for (const snake of snakes.values()) snake.still = true;
     eating = new Set();
   }
@@ -178,7 +207,10 @@ function crashed(title, text) {
   }, 700); // long enough to see what happened
 }
 
-const turn = (direction) => playing && send({ type: 'turn', direction });
+function turn(direction) {
+  const at = playing ? ahead.turn(direction) : null;
+  if (at !== null) send({ type: 'turn', direction, at });
+}
 const KEYS = { ArrowUp: 0, KeyW: 0, ArrowDown: 1, KeyS: 1, ArrowLeft: 2, KeyA: 2, ArrowRight: 3, KeyD: 3 };
 addEventListener('keydown', (event) => {
   if (!playing || event.repeat || !(event.code in KEYS)) return;
@@ -264,18 +296,17 @@ function frame(now) {
     g.fillStyle = cloth;
     return void g.fillRect(0, 0, canvas.width, canvas.height);
   }
-  // Steps are shown at an even pace, and faster the more of them are waiting.
-  const pace = stepTime * (waiting.length > 2 ? 0.5 : waiting.length > 1 ? 0.8 : 1);
-  if (now - stepAt >= pace && waiting.length) {
-    stepAt = now - stepAt < pace * 2 ? stepAt + pace : now;
-    do apply(waiting[0]);
-    while (waiting.shift().type !== 'step' && waiting.length);
-    drawScores();
-  }
-  const t = Math.min(1, (now - stepAt) / pace);
+  // Each step is shown as soon as steps can be counted on to have arrived, so the pace stays even.
+  ahead.tick(performance.now());
+  const before = shown;
+  while (waiting.length && (waiting[0].type !== 'step' || ahead.progress(waiting[0].n) >= 0)) apply(waiting.shift());
+  if (shown !== before) drawScores();
+  const t = Math.max(0, ahead.progress(shown));
 
   const paths = new Map();
   for (const [id, snake] of snakes) paths.set(id, outline(snake, t));
+  const mine = ahead.snake && snakes.has(me) ? ahead.view(fruit) : null;
+  if (mine) paths.set(me, outline(mine, mine.t));
   follow(paths, now);
 
   const { width, height } = canvas;
@@ -296,7 +327,7 @@ function frame(now) {
     Math.abs(x - camera.x) < width / 2 + margin && Math.abs(y - camera.y) < height / 2 + margin;
   for (const index of t < 0.55 ? [...fruit, ...eating] : fruit) {
     const [x, y] = place(index);
-    if (!seen([x, y])) continue;
+    if (!seen([x, y]) || tasted(mine, index)) continue;
     const bob = calm ? 0 : Math.sin(now / 350 + index) * cell * 0.05;
     g.drawImage(pictures[(Math.imul(index, 2654435761) >>> 16) % pictures.length], x - cell / 2, y - cell / 2 + bob);
   }
@@ -306,7 +337,7 @@ function frame(now) {
     if (id !== me && points.some((point) => seen(point))) drawSnake(g, points, skin, direction, cell, { time: now + id * 700 });
   }
   if (paths.has(me)) {
-    const { skin, direction } = snakes.get(me);
+    const { skin, direction } = { ...snakes.get(me), ...(mine && { direction: mine.direction }) };
     drawSnake(g, paths.get(me), skin, direction, cell, { me: true, time: now });
   }
   for (const { cell: index, from, color } of puffs) {
@@ -332,6 +363,12 @@ function frame(now) {
     g.strokeText(name, x, y - cell * 0.85);
     g.fillText(name, x, y - cell * 0.85);
   }
+}
+
+/** My snake already ate this, even if the other snakes' time isn't there yet. */
+function tasted(mine, index) {
+  const at = mine ? mine.cells.slice(0, 5).indexOf(index) : -1;
+  return at > 0 || (at === 0 && mine.t >= 0.55);
 }
 
 /** Keep my snake in the middle, or the longest one while nobody is playing. */
