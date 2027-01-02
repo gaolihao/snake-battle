@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["httpx>=0.27", "playwright>=1.49", "pytest>=8", "ruff>=0.8"]
+dev = ["cfn-lint>=1.64", "httpx>=0.27", "playwright>=1.49", "pytest>=8", "ruff>=0.8"]
 train = ["torch>=2.5"]
 
 [build-system]

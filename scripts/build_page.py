@@ -1,6 +1,6 @@
 """Build the public page, which plays without a server.
 
-python scripts/build_page.py site
+python scripts/build_page.py site [address]
 
 It's the normal screen, told to run the arena itself, plus the Python files it needs.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CODE = "https://github.com/gaolihao/snake-battle"
 ADDRESS = "https://gaolihao.github.io/snake-battle/"
-PREVIEW = f"""<meta property="og:type" content="website" />
+PREVIEW = """<meta property="og:type" content="website" />
     <meta property="og:title" content="Snake Battle" />
     <meta property="og:description" content="Outsmart snakes that taught themselves to play." />
     <meta property="og:url" content="{ADDRESS}" />
@@ -34,6 +34,7 @@ MORE = '<button id="open-scores" type="button">Best snakes</button>'
 
 def main() -> None:
     site = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "site")
+    preview = PREVIEW.replace("{ADDRESS}", sys.argv[2] if len(sys.argv) > 2 else ADDRESS)
     if site.exists():
         raise SystemExit(f"{site} already exists. Delete it first.")
     shutil.copytree(ROOT / "web", site)
@@ -41,7 +42,7 @@ def main() -> None:
     for old, new in (
         ('<html lang="en">', '<html lang="en" data-mode="solo">'),
         (LEAD, SOLO_LEAD),
-        ("    <title>", f"    {PREVIEW}    <title>"),  # shown when someone shares the link
+        ("    <title>", f"    {preview}    <title>"),  # shown when someone shares the link
         (MORE, f'{MORE}<a href="{CODE}">See the code</a>'),
     ):
         if page.count(old) != 1:

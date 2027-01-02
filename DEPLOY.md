@@ -1,5 +1,48 @@
 # Putting Snake Battle online with AWS
 
+There are two ways. The first puts up the page where you play against computer snakes, and is meant to cost nothing. The second is a server for playing live with other people, for about $20 a month.
+
+# The free way
+
+The game runs inside each player's browser, so AWS only hands out files: S3 keeps them and CloudFront delivers them.
+
+**The setup has been checked against AWS's rules on one computer, but not run on AWS yet.**
+
+## What it costs, checked in January 2027
+
+CloudFront's **$0 plan** includes 1 million requests, 100 GB and the firewall each month, never charges for going over, and covers the storage. Opening the game takes about 20 requests. The expected bill is **$0.00**. While it's being set up, a few minutes of the firewall can come before the $0 plan starts, which is less than one cent.
+
+If the $0 plan can't be turned on, AWS undoes the whole setup, so it never runs at normal prices. AWS also sends an email when the account has cost one cent.
+
+## 1. Get an account ready
+
+Sign in at [aws.amazon.com](https://aws.amazon.com/). If you've had an account before, open **Billing and Cost Management** first and check that nothing old is still running.
+
+The account has to be on the **Paid** plan. That name only means AWS may charge the card for things that cost money. AWS doesn't allow CloudFront's $0 plan on accounts that use the Free plan.
+
+## 2. Turn it on
+
+At the top right, choose **US East (N. Virginia)**. Then open **CloudShell**, the `>_` button at the top. It's a terminal that is already signed in, so you never have to make or save any keys. Run:
+
+```bash
+git clone https://github.com/gaolihao/snake-battle.git
+cd snake-battle
+python3 deploy/aws/run.py up
+```
+
+It asks for an email address for cost warnings, and prints the web address about 10 minutes later.
+
+## 3. Look after it
+
+| To do this | Run |
+|---|---|
+| Update to the newest version | `git pull && python3 deploy/aws/run.py up` |
+| **Delete all of it** | `python3 deploy/aws/run.py down` |
+
+If `down` says some of it is still there, run it again a few minutes later. AWS sometimes takes a while to let go of the $0 plan.
+
+# The server
+
 One small server runs everything: the game, PostgreSQL, and Caddy, which handles HTTPS.
 
 **Cost, checked in December 2026.** A new AWS account on the Free plan gets $100 of credit and isn't charged anything. The server uses about $20 of it a month: $15 for a `t3.small`, $4 for its address and $1 for 16 GB of disk. After 6 months, or when the credit is used up, AWS closes the account by itself unless you upgrade it to a paid plan. People who have already had an AWS account don't get this.

@@ -31,6 +31,7 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: ruff check .
       - run: ruff format --check .
+      - run: cfn-lint -r us-east-1 -- deploy/aws/template.yaml
       - run: pytest
         env:
           TEST_DATABASE_URL: postgresql://postgres:test@localhost/postgres

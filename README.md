@@ -64,6 +64,7 @@ Some of them play the page in Chrome, and are skipped if you don't have it.
 | `snake/app.py` | The web server |
 | `web/` | The screen |
 | `snake/solo.py`, `web/solo*.js` | The public page, which runs the arena inside the browser |
+| `deploy/aws/` | Put the public page on AWS for free |
 | `scripts/` | Training, comparing the snakes, and load tests |
 
 ## Licence
