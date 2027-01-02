@@ -4,7 +4,7 @@
 
 Snake, with everyone in the same live arena. Eat fruit, get longer, and make the other snakes crash into you. Computer snakes fill the empty places, and half of them taught themselves to play.
 
-**[Play it in your browser](https://gaolihao.github.io/snake-battle/)** against computer snakes. Run the server to play live with other people.
+**[Play live with other people](https://18-191-237-195.sslip.io)** on a small AWS server, or **[play against computer snakes](https://gaolihao.github.io/snake-battle/)** without one.
 
 [![Ten seconds of play: a snake eats fruit, squeezes between other players, and one of them crashes into it](docs/play.webp)](https://gaolihao.github.io/snake-battle/)
 
