@@ -1,14 +1,14 @@
 // The "Best snakes" window: the longest, the top rated, and your own last runs.
 
+import { home, solo } from './mode.js';
+
 const $ = (id) => document.getElementById(id);
 const tabs = [...document.querySelectorAll('#tabs button')];
-
-const solo = document.documentElement.dataset.mode === 'solo';
 
 async function load(path) {
   if (solo) return (await import('./solo.js')).savedScores();
   const token = localStorage.getItem('snake-token') ?? '';
-  const answer = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
+  const answer = await fetch(`${home}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!answer.ok && answer.status !== 401) throw new Error(answer.statusText);
   return answer.ok ? answer.json() : null;
 }

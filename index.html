@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-mode="solo">
+<html lang="en" data-server="https://18-191-237-195.sslip.io">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -38,7 +38,11 @@
         <p id="points"></p>
       </div>
       <h1 id="title">Snake Battle</h1>
-      <p id="lead">Eat fruit, get longer, and make the computer snakes crash into you. Half of them taught themselves to play.</p>
+      <p id="lead">Eat fruit, get longer, and make the other snakes crash into you.</p>
+      <nav id="modes" aria-label="Who to play with" hidden>
+        <a id="together" href="./">With other people</a>
+        <a id="alone" href="?alone">Alone</a>
+      </nav>
       <form id="form">
         <label for="name">Your name</label>
         <input id="name" maxlength="14" required autocomplete="nickname" />

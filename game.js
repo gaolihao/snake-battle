@@ -2,6 +2,7 @@
 
 import './scores.js';
 import { Ahead } from './ahead.js';
+import { choice, home, off, playAlone, solo } from './mode.js';
 import { SKINS, drawSnake, makeCloth, makeFruit } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
@@ -33,14 +34,18 @@ let startedAt = 0;
 
 const LOST = 'Lost the connection';
 
-// The public page has no server. There, a worker runs the arena inside this browser.
-const solo = document.documentElement.dataset.mode === 'solo';
-
 async function connect() {
   if (solo) socket = new (await import('./solo.js')).SoloSocket();
-  else socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  socket.addEventListener('message', ({ data }) => receive(JSON.parse(data)));
+  else socket = new WebSocket(`${home.replace('http', 'ws')}/ws`);
+  const canSwitch = choice && !solo && !size; // not once the live game has been on screen
+  const slow = canSwitch && setTimeout(instead, 5000);
+  socket.addEventListener('message', ({ data }) => {
+    clearTimeout(slow);
+    receive(JSON.parse(data));
+  });
   socket.addEventListener('close', ({ code }) => {
+    clearTimeout(slow);
+    if (canSwitch && !size && code !== 4429) return void instead();
     if (playing) crashed(LOST, 'Trying to get back in…');
     $('play').disabled = true;
     if (solo) return void ($('problem').textContent = "The game couldn't start. Check your connection, then reload the page.");
@@ -49,6 +54,11 @@ async function connect() {
     else $('problem').textContent = failures > 3 ? "Can't reach the game. Still trying…" : '';
     setTimeout(connect, Math.min(1000 * failures, 8000));
   });
+}
+
+function instead() {
+  keepName();
+  playAlone();
 }
 
 // Playing alone, the arena waits while the page is hidden, and a moment longer to look around.
@@ -231,14 +241,17 @@ for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type,
 
 $('form').addEventListener('submit', (event) => {
   event.preventDefault();
-  saved.name = $('name').value.trim();
-  if (!saved.name) return;
-  saved.skin = Number(new FormData($('form')).get('skin'));
-  save();
+  if (!$('name').value.trim()) return;
+  keepName();
   const token = localStorage.getItem('snake-token');
   send({ type: 'play', name: saved.name, skin: saved.skin, token });
 });
 
+function keepName() {
+  saved.name = $('name').value.trim();
+  saved.skin = Number(new FormData($('form')).get('skin'));
+  save();
+}
 const save = () => localStorage.setItem('snake', JSON.stringify(saved));
 
 let newsTimer;
@@ -458,6 +471,11 @@ $('name').value = saved.name ?? '';
 const howToTurn = touch ? 'Swipe anywhere to turn.' : 'Turn with the arrow keys or W, A, S and D.';
 $('keys').textContent = howToTurn;
 $('play').disabled = true; // until the arena arrives
+$('modes').hidden = !choice;
+$(solo ? 'alone' : 'together').setAttribute('aria-current', 'page');
+$('modes').addEventListener('click', keepName);
+if (solo) $('lead').textContent = 'Eat fruit, get longer, and make the computer snakes crash into you. Half of them taught themselves to play.';
+if (off) $('lead').textContent = "The live game isn't answering right now, so here you play against computer snakes.";
 if (solo) {
   $('play').textContent = 'Loading…';
   setTimeout(() => {
